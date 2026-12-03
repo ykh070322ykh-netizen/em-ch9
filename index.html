@@ -1,0 +1,2494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工程力学：圆轴扭转 · 强度与刚度</title>
+<style>
+/* ==========================================================================
+ * app.css —— 四栏工程可视化平台（目录 / 参数 / 画布 / 结果）
+ * 设计基准：靛蓝主色 #4f46e5 + 浅灰底 + 白卡片
+ * ========================================================================== */
+:root {
+  --ink: #16202f;
+  --muted: #6b7a90;
+  --soft: #93a3b5;
+  --line: #e3e9f2;
+  --line2: #d7dfeb;
+  --accent: #4f46e5;
+  --accent2: #7c3aed;
+  --accent-soft: #eef0ff;
+  --ok: #047857;
+  --ok-bg: #ecfdf5;
+  --bad: #b91c1c;
+  --bad-bg: #fef2f2;
+  --white: #fff;
+  --sans: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 13.5px;
+  background:
+    radial-gradient(1100px 520px at 12% -12%, #e8edff 0%, rgba(232, 237, 255, 0) 62%),
+    #eef1f7;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------------- 顶栏 ---------------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 16px;
+  background: rgba(255, 255, 255, .92);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+  z-index: 8;
+  flex: 0 0 auto;
+}
+.chap {
+  font-size: 11px; font-weight: 700; letter-spacing: .08em; color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  padding: 4px 9px; border-radius: 7px; white-space: nowrap;
+}
+.brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.brand h1 { font-size: 16px; margin: 0; white-space: nowrap; letter-spacing: .01em; }
+.tag {
+  font-size: 11px; color: #64748b; border: 1px solid #dbe3f0; border-radius: 20px;
+  padding: 2px 9px; background: #f8fafd; white-space: nowrap;
+}
+.crumb {
+  display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;
+  font-size: 12px; color: var(--muted); padding-left: 8px;
+  border-left: 1px solid var(--line); margin-left: 4px;
+}
+.crumb b { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.crumb span { color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.navbtns { display: flex; gap: 8px; }
+.ghost {
+  border: 1px solid var(--line2); background: #fff; color: #475569;
+  padding: 5px 11px; border-radius: 8px; font-size: 12px; cursor: pointer;
+  font-family: var(--sans); transition: .15s;
+}
+.ghost:hover { border-color: #b9c6dd; color: var(--ink); background: #f8fafd; }
+.ghost:active { transform: translateY(1px); }
+.ghost.mini { padding: 3px 9px; font-size: 11.5px; }
+
+/* ---------------- 四栏 ---------------- */
+.layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 206px 246px minmax(380px, 1fr) 306px;
+  gap: 10px;
+  padding: 10px 14px 14px;
+}
+.panel {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(22, 32, 47, .04);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.panel-head, .res-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; padding: 9px 13px 8px; border-bottom: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+.panel-head h2, .res-head h2 {
+  margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: .04em; color: var(--ink);
+}
+.scroll { overflow-y: auto; padding: 10px 12px 16px; scrollbar-width: thin; }
+.scroll::-webkit-scrollbar { width: 8px; }
+.scroll::-webkit-scrollbar-thumb { background: #d5dde9; border-radius: 4px; border: 2px solid #fff; }
+
+/* ---------------- 目录 ---------------- */
+.nav-list { padding: 8px; }
+.navitem {
+  display: block; width: 100%; text-align: left;
+  border: 1px solid transparent; background: transparent;
+  border-radius: 8px; padding: 8px 9px; cursor: pointer; margin-bottom: 3px;
+  font-family: var(--sans); transition: .13s;
+}
+.navitem:hover { background: #f6f8fc; }
+.navitem.on {
+  background: var(--accent-soft); border-color: #d8dcfb;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.navitem .row1 { display: flex; align-items: center; gap: 7px; }
+.navitem .no {
+  font-size: 10.5px; font-weight: 700; color: #fff; border-radius: 5px;
+  padding: 1px 5px; background: #94a3c8; letter-spacing: .02em; white-space: nowrap;
+}
+.navitem.on .no { background: var(--accent); }
+.navitem .nm { font-size: 12.5px; color: var(--ink); font-weight: 600; }
+.navitem.on .nm { color: #3730a3; }
+.navitem .sub { font-size: 10.5px; color: var(--soft); margin-top: 3px; padding-left: 2px; }
+.navitem.dim .nm { color: #64748b; font-weight: 500; }
+
+/* ---------------- 参数 ---------------- */
+.pgroup { margin-bottom: 15px; }
+.pgroup-title {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 700; color: #475569; margin: 0 0 8px;
+  letter-spacing: .02em;
+}
+.pgroup-title i {
+  width: 7px; height: 7px; border-radius: 50%; display: inline-block;
+  background: var(--accent); flex: 0 0 auto;
+}
+.pgroup:nth-child(2) .pgroup-title i { background: #7c3aed; }
+.pgroup:nth-child(3) .pgroup-title i { background: #ea8c2f; }
+.pgroup:nth-child(4) .pgroup-title i { background: #0891b2; }
+
+.prow { margin-bottom: 11px; }
+.prow-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; }
+.pname { font-size: 12px; color: #475569; }
+.pval {
+  font-family: var(--mono); font-size: 12px; color: var(--ink); font-weight: 600;
+  background: #f4f6fb; border: 1px solid #e8edf6; border-radius: 6px; padding: 1px 7px;
+  white-space: nowrap;
+}
+.pval u { text-decoration: none; color: var(--soft); font-size: 10px; margin-left: 2px; }
+
+input[type=range] {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 15px; background: transparent; cursor: pointer; margin: 0;
+}
+input[type=range]::-webkit-slider-runnable-track {
+  height: 3px; border-radius: 3px; background: #dfe5f1;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 13px; height: 13px; margin-top: -5px;
+  border-radius: 50%; background: #fff; border: 2.5px solid var(--accent);
+  box-shadow: 0 1px 3px rgba(79, 70, 229, .35); transition: transform .1s;
+}
+input[type=range]:active::-webkit-slider-thumb { transform: scale(1.15); }
+
+.hintcard {
+  margin-top: 8px; padding: 10px 11px; border-radius: 9px;
+  background: #f7f9fd; border: 1px dashed #d8e0ee;
+  font-size: 11.5px; line-height: 1.7; color: var(--muted);
+}
+.hintcard b { color: var(--ink); }
+
+/* ---------------- 画布区 ---------------- */
+.col-stage { padding: 0; }
+.stage-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  padding: 9px 14px 7px; flex: 0 0 auto;
+}
+.stage-head h3 { margin: 0; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+.stage-head small { font-size: 11px; color: var(--soft); font-family: var(--mono); }
+.stage-head.sub { border-top: 1px solid var(--line); padding-top: 8px; }
+.col-stage canvas {
+  flex: 1 1 0; min-height: 0; width: 100%; display: block;
+}
+#cvModel { flex: 1.25 1 0; }
+#cvChart { flex: 1 1 0; }
+
+.legend {
+  display: flex; flex-wrap: wrap; gap: 12px;
+  padding: 5px 14px 7px; font-size: 10.5px; color: var(--muted);
+  border-top: 1px dashed #eef1f7;
+}
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+
+/* ---------------- 结果 ---------------- */
+.pill {
+  font-size: 11px; font-family: var(--mono); padding: 2px 9px; border-radius: 20px;
+  background: var(--ok-bg); color: var(--ok); border: 1px solid #cdeee0; white-space: nowrap;
+}
+.pill.bad { background: var(--bad-bg); color: var(--bad); border-color: #f7d4d4; }
+
+.rgroup {
+  background: #f9fbfe; border: 1px solid #eef2f8; border-radius: 10px;
+  padding: 9px 11px; margin-bottom: 9px;
+}
+.rgroup-title {
+  font-size: 10.5px; font-weight: 700; color: #7d8ba0; letter-spacing: .04em;
+  margin: 0 0 6px;
+}
+.rrow { display: flex; align-items: baseline; gap: 6px; padding: 2.5px 0; font-size: 12px; }
+.rrow .k { color: #5b6b7f; white-space: nowrap; }
+.rrow .dot { flex: 1; border-bottom: 1px dotted #dde5f0; transform: translateY(-3px); }
+.rrow .v {
+  font-family: var(--mono); font-size: 12px; font-weight: 600;
+  color: #1e293b; white-space: nowrap;
+}
+.rrow .u { font-family: var(--mono); font-size: 10px; color: var(--soft); margin-left: 1px; }
+.rrow.ten .v { color: #1d4ed8; }
+.rrow.com .v { color: #b91c1c; }
+.rrow.ok .v { color: var(--ok); }
+.rrow.bad .v { color: var(--bad); }
+
+/* 公式代入卡 */
+.fgroup {
+  background: #fff; border: 1px solid #e8eef8; border-radius: 10px;
+  padding: 9px 11px; margin-bottom: 9px;
+}
+.fgroup-title { font-size: 10.5px; font-weight: 700; color: #7d8ba0; margin-bottom: 6px; }
+.fline {
+  font-family: var(--mono); font-size: 11.5px; color: #334155;
+  line-height: 1.85; white-space: pre-wrap; word-break: break-word;
+}
+.fline em { color: var(--accent); font-style: normal; font-weight: 600; }
+.fline b { color: var(--ink); font-weight: 700; }
+
+.verdict {
+  margin-top: 2px; padding: 9px 11px; border-radius: 10px;
+  font-size: 12px; font-weight: 600; display: flex; align-items: center;
+  justify-content: space-between; gap: 8px;
+}
+.verdict.ok { background: var(--ok-bg); color: var(--ok); border: 1px solid #cdeee0; }
+.verdict.bad { background: var(--bad-bg); color: var(--bad); border: 1px solid #f7d4d4; }
+.verdict .badge {
+  font-family: var(--mono); font-size: 10.5px; padding: 1px 7px; border-radius: 20px;
+  background: rgba(255, 255, 255, .8); border: 1px solid currentColor; white-space: nowrap;
+}
+.tipcard {
+  margin-top: 8px; padding: 10px 11px; border-radius: 10px;
+  background: #f7f9fd; border: 1px dashed #d8e0ee;
+  font-size: 11.5px; line-height: 1.7; color: var(--muted);
+}
+.tipcard b { color: var(--ink); }
+.tipcard code {
+  font-family: var(--mono); font-size: 11px; background: #eef2fa;
+  padding: 1px 4px; border-radius: 4px; color: #4338ca;
+}
+
+@media (max-width: 1420px) {
+  .layout { grid-template-columns: 178px 226px minmax(340px, 1fr) 276px; }
+  .brand h1 { font-size: 14.5px; }
+  .tag { display: none; }
+}
+@media (max-width: 1180px) {
+  .layout { grid-template-columns: 0 210px minmax(320px, 1fr) 260px; }
+  .col-nav { display: none; }
+}
+
+/* ==========================================================================
+ * 手机 / 平板：单列纵向，目录变横向滑动条
+ * ========================================================================== */
+@media (max-width: 900px) {
+  html, body { height: auto; overflow: auto; overflow-x: hidden; }
+  body { font-size: 14px; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    flex-wrap: nowrap; gap: 6px; padding: 7px 10px;
+  }
+  .chap { font-size: 10.5px; padding: 3px 7px; flex: 0 0 auto; }
+  .brand { flex: 1 1 auto; min-width: 0; }
+  .brand h1 {
+    font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .crumb { display: none; }
+  .navbtns { margin-left: auto; gap: 4px; flex: 0 0 auto; }
+  .navbtns .ghost { padding: 5px 8px; font-size: 11.5px; }
+
+  .layout {
+    display: flex; flex-direction: column;
+    height: auto; padding: 8px; gap: 8px;
+    width: 100%; max-width: 100%;
+  }
+  .panel { overflow: visible; min-width: 0; }
+  .col-nav { display: flex; order: 1; }
+  .col-stage { order: 2; }
+  .col-param { order: 3; }
+  .col-res { order: 4; }
+
+  /* 目录 → 横向 chip 条 */
+  .col-nav .panel-head { padding: 7px 12px 6px; }
+  #navList {
+    display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden;
+    padding: 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  #navList::-webkit-scrollbar { display: none; }
+  .navitem {
+    flex: 0 0 auto; width: auto; margin: 0; padding: 7px 11px;
+    border: 1px solid var(--line); background: #fbfcfe; white-space: nowrap;
+  }
+  .navitem .sub { display: none; }
+  .navitem .nm { font-size: 12px; }
+
+  /* 画布：固定高度（ID 优先级高于全局 flex，必须显式覆盖） */
+  .col-stage canvas { min-width: 0 !important; width: 100% !important; }
+  #cvModel { flex: none; height: 280px; }
+  #cvChart { flex: none; height: 250px; }
+  .stage-head { padding: 8px 12px 6px; }
+  .stage-head small { font-size: 10px; }
+  .legend { padding: 4px 12px 6px; gap: 9px; font-size: 10px; }
+
+  /* 参数：加大触点 */
+  .scroll { overflow: visible; padding: 10px 12px 14px; }
+  .pgroup { margin-bottom: 16px; }
+  .pname { font-size: 13px; }
+  .pval { font-size: 12.5px; padding: 2px 8px; }
+  input[type=range] { height: 26px; }
+  input[type=range]::-webkit-slider-runnable-track { height: 5px; }
+  input[type=range]::-webkit-slider-thumb {
+    width: 22px; height: 22px; margin-top: -8.5px;
+    border-width: 3px;
+  }
+  .prow { margin-bottom: 14px; }
+
+  /* 结果 */
+  .rgroup, .fgroup { padding: 10px 12px; min-width: 0; }
+  .rrow { padding: 4px 0; font-size: 12.5px; }
+  .rrow .k {
+    font-size: 12px; white-space: normal; min-width: 0;
+    overflow-wrap: anywhere; line-height: 1.45;
+  }
+  .rrow .v { font-size: 12.5px; }
+  .fline { font-size: 11.5px; line-height: 1.9; overflow-wrap: anywhere; }
+  .res-head { position: sticky; top: 52px; background: #fff; z-index: 5; border-radius: 12px 12px 0 0; }
+}
+
+@media (max-width: 420px) {
+  .brand h1 { font-size: 13.5px; }
+  .chap { font-size: 10px; padding: 3px 7px; }
+  .col-stage canvas { height: 220px; }
+  #cvModel { height: 240px; }
+  .legend { display: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <span class="chap">第9章</span>
+  <div class="brand">
+    <h1>工程力学：圆轴扭转</h1>
+    <span class="tag">强度 · 刚度 · 校核</span>
+  </div>
+  <div class="crumb">当前：<b id="crumbTitle">章节目录</b><span id="crumbSub"></span></div>
+  <div class="navbtns">
+    <button class="ghost" id="btnPrev">‹ 上一条</button>
+    <button class="ghost" id="btnNext">下一条 ›</button>
+    <button class="ghost" id="btnFull">全屏</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <aside class="panel col-nav">
+    <div class="panel-head"><h2>本章条目</h2></div>
+    <div class="scroll" id="navList"></div>
+  </aside>
+
+  <aside class="panel col-param">
+    <div class="panel-head"><h2>参数设置</h2><button class="ghost mini" id="btnReset">重置</button></div>
+    <div class="scroll" id="paramHost"></div>
+  </aside>
+
+  <section class="panel col-stage">
+    <div class="stage-head">
+      <h3 id="modelTitle">力学模型</h3>
+      <small id="modelHint"></small>
+    </div>
+    <canvas id="cvModel"></canvas>
+    <div class="legend" id="legend"></div>
+    <div class="stage-head sub">
+      <h3 id="chartTitle">图线</h3>
+      <small id="chartHint"></small>
+    </div>
+    <canvas id="cvChart"></canvas>
+  </section>
+
+  <aside class="panel col-res">
+    <div class="res-head"><h2>实时计算结果</h2><span class="pill" id="statusPill">—</span></div>
+    <div class="scroll" id="resultHost"></div>
+  </aside>
+
+</main>
+
+<script>
+﻿/* ==========================================================================
+ * engine.js —— 自研工程图元渲染引擎（零依赖 · 纯 Canvas 2D · 可离线双击运行）
+ * 提供：Painter（力学模型图元） / Plot（内力图坐标系） / 数值格式化
+ * API 稳定，后续任何一章的模块只依赖本文件，不依赖第三方库。
+ * ========================================================================== */
+(function (global) {
+  'use strict';
+
+  /* ---------- 主题色 ---------- */
+  const T = {
+    ink: '#16222f',      // 主文字 / 主图线
+    ink2: '#5d6f83',     // 次文字
+    ink3: '#93a3b5',     // 弱文字 / 尺寸线
+    grid: '#eef3f9',
+    grid2: '#dfe8f3',
+    axis: '#c3cede',
+    steelFill: '#e9f2fb',
+    steelEdge: '#3d74b8',
+    tension: '#2e6fd0',  // 拉（正）
+    compress: '#d0554f', // 压（负）
+    zeroFill: '#f2f5f9',
+    accent: '#e08a3c',
+    ok: '#2f9e6b',
+    warn: '#d0554f',
+    bg: '#ffffff'
+  };
+
+  const FONT = '"HarmonyOS Sans SC","Microsoft YaHei","PingFang SC",system-ui,sans-serif';
+  const MONO = 'ui-monospace,"JetBrains Mono",Consolas,"Courier New",monospace';
+
+  /* ---------- 数值 ---------- */
+  function fmt(v, d) {
+    d = d == null ? 2 : d;
+    if (v == null || !isFinite(v)) return '—';
+    const x = Math.abs(v) < Math.pow(10, -(d + 2)) ? 0 : v;
+    return x.toFixed(d);
+  }
+  function fmtS(v, d) {
+    d = d == null ? 2 : d;
+    if (v == null || !isFinite(v)) return '—';
+    const x = Math.abs(v) < Math.pow(10, -(d + 2)) ? 0 : v;
+    return (x > 0 ? '+' : '') + x.toFixed(d);
+  }
+  function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+
+  /* ==========================================================================
+   * Painter —— 世界坐标（可 y 轴朝上）到屏幕坐标的工程绘图器
+   * 线宽 / 字号固定为屏幕像素，缩放到任何窗口都不变形。
+   * ========================================================================== */
+  class Painter {
+    constructor(canvas, opts) {
+      opts = opts || {};
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.world = Object.assign({ x0: 0, x1: 100, y0: -40, y1: 40 }, opts.world || {});
+      this.pad = opts.pad != null ? opts.pad : 28;
+      this.yUp = opts.yUp !== false;
+      this.resize();
+    }
+
+    /* 按 CSS 尺寸 × DPR 重建位图，保证高分屏不糊 */
+    resize() {
+      const dpr = Math.max(1, Math.min(3, global.devicePixelRatio || 1));
+      const r = this.canvas.getBoundingClientRect();
+      const w = Math.max(1, Math.round(r.width));
+      const h = Math.max(1, Math.round(r.height));
+      this.dpr = dpr; this.W = w; this.H = h;
+      this.compact = w < 470;   // 小屏精简标注
+      this.canvas.width = Math.round(w * dpr);
+      this.canvas.height = Math.round(h * dpr);
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.layout();
+      return this;
+    }
+
+    setWorld(x0, x1, y0, y1) {
+      this.world = { x0: x0, x1: x1, y0: y0, y1: y1 };
+      this.layout();
+      return this;
+    }
+
+    /* 等比缩放居中，保持几何真实比例（工程图必须等比） */
+    layout() {
+      const w = this.world, p = this.pad;
+      const iw = Math.max(1, this.W - p * 2);
+      const ih = Math.max(1, this.H - p * 2);
+      const kx = iw / Math.max(1e-9, w.x1 - w.x0);
+      const ky = ih / Math.max(1e-9, w.y1 - w.y0);
+      this.k = Math.min(kx, ky);
+      const cy = (ih - (w.y1 - w.y0) * this.k) / 2;
+      this.ox = p + (iw - (w.x1 - w.x0) * this.k) / 2 - w.x0 * this.k;
+      this.oy = p + cy + (this.yUp ? w.y1 * this.k : -w.y0 * this.k);
+      return this;
+    }
+
+    X(x) { return this.ox + x * this.k; }
+    Y(y) { return this.yUp ? this.oy - y * this.k : this.oy + y * this.k; }
+    Pt(x, y) { return { x: this.X(x), y: this.Y(y) }; }
+
+    clear(bg) {
+      const c = this.ctx;
+      c.save();
+      c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      c.clearRect(0, 0, this.W, this.H);
+      if (bg) { c.fillStyle = bg; c.fillRect(0, 0, this.W, this.H); }
+      c.restore();
+      return this;
+    }
+
+    _s(o) {
+      o = o || {};
+      const c = this.ctx;
+      c.lineWidth = o.w == null ? 1.4 : o.w;
+      c.strokeStyle = o.c || T.ink;
+      c.fillStyle = o.c || T.ink;
+      c.setLineDash(o.dash || []);
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.globalAlpha = o.a == null ? 1 : o.a;
+    }
+
+    /* ---------------- 基本图元 ---------------- */
+    line(x1, y1, x2, y2, o) {
+      const c = this.ctx, a = this.Pt(x1, y1), b = this.Pt(x2, y2);
+      this._s(o);
+      c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+      return this;
+    }
+
+    poly(pts, o) {
+      if (!pts || pts.length < 2) return this;
+      const c = this.ctx;
+      this._s(o);
+      c.beginPath();
+      pts.forEach(function (p, i) {
+        const q = { x: this.X(p[0]), y: this.Y(p[1]) };
+        if (i === 0) c.moveTo(q.x, q.y); else c.lineTo(q.x, q.y);
+      }, this);
+      if (o && o.close) c.closePath();
+      if (o && o.fill) { c.fillStyle = o.fill; c.fill(); }
+      c.stroke();
+      return this;
+    }
+
+    fillRect(x, y, w, h, fill, o) {
+      const c = this.ctx, a = this.Pt(x, y), b = this.Pt(x + w, y + h);
+      this._s(o || {});
+      c.fillStyle = fill;
+      c.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+      return this;
+    }
+
+    strokeRect(x, y, w, h, o) {
+      const c = this.ctx, a = this.Pt(x, y), b = this.Pt(x + w, y + h);
+      this._s(o);
+      c.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+      return this;
+    }
+
+    circle(x, y, r, o) {
+      o = o || {};
+      const c = this.ctx, a = this.Pt(x, y), R = Math.abs(r * this.k);
+      this._s(o);
+      c.beginPath(); c.arc(a.x, a.y, R, 0, Math.PI * 2);
+      if (o.fill) { c.fillStyle = o.fill; c.fill(); }
+      if (o.stroke !== false) c.stroke();
+      return this;
+    }
+
+    ellipse(x, y, rx, ry, o) {
+      o = o || {};
+      const c = this.ctx, a = this.Pt(x, y);
+      this._s(o);
+      c.beginPath();
+      c.ellipse(a.x, a.y, Math.abs(rx * this.k), Math.abs(ry * this.k), 0, 0, Math.PI * 2);
+      if (o.fill) { c.fillStyle = o.fill; c.fill(); }
+      if (o.stroke !== false) c.stroke();
+      return this;
+    }
+
+    /* 45° 剖面线（在给定圆盘内） */
+    _hatch(p, R, color) {
+      const c = this.ctx;
+      c.save();
+      c.clip();
+      c.strokeStyle = color || '#9fb3c8';
+      c.lineWidth = 1;
+      c.setLineDash([]);
+      const st = 9;
+      for (let i = -R * 2; i <= R * 2; i += st) {
+        c.beginPath();
+        c.moveTo(p.x + i, p.y - R * 1.4);
+        c.lineTo(p.x + i + R * 2.8, p.y + R * 1.4);
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    /* 实心圆截面（可带剖面线） */
+    disc(x, y, r, o) {
+      o = o || {};
+      const c = this.ctx, p = this.Pt(x, y), R = Math.abs(r * this.k);
+      c.save();
+      c.beginPath(); c.arc(p.x, p.y, R, 0, Math.PI * 2);
+      if (o.fill) { c.fillStyle = o.fill; c.fill(); }
+      if (o.hatch) this._hatch(p, R, o.hatchColor);
+      c.restore();
+      if (o.stroke !== false) {
+        this._s({ c: o.c || T.ink, w: o.w || 1.6 });
+        c.beginPath(); c.arc(p.x, p.y, R, 0, Math.PI * 2); c.stroke();
+      }
+      return this;
+    }
+
+    /* 空心圆环截面（外径 rOut，内径 rIn） */
+    ring(x, y, rIn, rOut, o) {
+      o = o || {};
+      const c = this.ctx, p = this.Pt(x, y);
+      const Ro = Math.abs(rOut * this.k), Ri = Math.abs(rIn * this.k);
+      c.save();
+      c.beginPath();
+      c.arc(p.x, p.y, Ro, 0, Math.PI * 2);
+      c.arc(p.x, p.y, Ri, 0, Math.PI * 2, true);
+      if (o.fill) { c.fillStyle = o.fill; c.fill('evenodd'); }
+      if (o.hatch) this._hatch(p, Ro, o.hatchColor);
+      c.restore();
+      this._s({ c: o.c || T.ink, w: o.w || 1.6 });
+      c.beginPath(); c.arc(p.x, p.y, Ro, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.arc(p.x, p.y, Ri, 0, Math.PI * 2); c.stroke();
+      return this;
+    }
+
+    /* 弧形箭头：表示力偶矩 / 扭矩方向（角度为世界弧度，逆时针为正） */
+    arcArrow(cx, cy, r, a0, a1, o) {
+      o = o || {};
+      const c = this.ctx, p = this.Pt(cx, cy), R = Math.abs(r * this.k);
+      const ccw = a1 > a0;
+      this._s(o);
+      c.beginPath();
+      c.arc(p.x, p.y, R, -a0, -a1, ccw);
+      c.stroke();
+      const eps = (ccw ? 1 : -1) * 0.14;
+      this.arrow(
+        cx + r * Math.cos(a1 - eps), cy + r * Math.sin(a1 - eps),
+        cx + r * Math.cos(a1), cy + r * Math.sin(a1),
+        { c: o.c || T.ink, w: o.w || 1.6, head: o.head || 9 }
+      );
+      return this;
+    }
+
+    /* 圆柱轴：矩形 + 两端椭圆（半径 r，单位元） */
+    shaftBand(x0, x1, r, o) {
+      o = o || {};
+      const c = this.ctx, a = this.Pt(x0, 0), b = this.Pt(x1, 0);
+      const R = Math.abs(r * this.k);
+      c.save();
+      c.fillStyle = o.fill || '#eef4fb';
+      c.strokeStyle = o.c || T.steelEdge;
+      c.lineWidth = o.w || 1.6;
+      c.beginPath();
+      c.moveTo(a.x, a.y - R);
+      c.lineTo(b.x, b.y - R);
+      c.lineTo(b.x, b.y + R);
+      c.lineTo(a.x, a.y + R);
+      c.closePath();
+      c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(b.x, b.y, R * 0.34, R, 0, 0, Math.PI * 2); c.stroke();
+      c.restore();
+      return this;
+    }
+
+    /* 实心箭头（力矢量）：箭头尖精确落在终点 */
+    arrow(x1, y1, x2, y2, o) {
+      o = o || {};
+      const c = this.ctx, a = this.Pt(x1, y1), b = this.Pt(x2, y2);
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;
+      const hl = Math.min(o.head == null ? 10 : o.head, len * 0.85);
+      const hw = hl * 0.40;
+      this._s(o);
+      c.beginPath();
+      c.moveTo(a.x, a.y);
+      c.lineTo(b.x - ux * hl * 0.9, b.y - uy * hl * 0.9);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(b.x, b.y);
+      c.lineTo(b.x - ux * hl - uy * hw, b.y - uy * hl + ux * hw);
+      c.lineTo(b.x - ux * hl + uy * hw, b.y - uy * hl - ux * hw);
+      c.closePath();
+      c.fillStyle = o.c || T.ink;
+      c.fill();
+      return this;
+    }
+
+    /* 双箭头（尺寸线内部箭头） */
+    _tick(px, py, r, vertical) {
+      const c = this.ctx;
+      c.beginPath();
+      if (vertical) { c.moveTo(px - r, py - r); c.lineTo(px + r, py + r); }
+      else { c.moveTo(px - r, py + r); c.lineTo(px + r, py - r); }
+      c.stroke();
+    }
+
+    /* 水平尺寸线：世界坐标两端，屏幕像素刻度 */
+    dimH(x1, x2, y, label, o) {
+      o = o || {};
+      const c = this.ctx;
+      const a = this.Pt(x1, y), b = this.Pt(x2, y);
+      this._s({ c: o.c || T.ink3, w: o.w || 1 });
+      c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+      this._tick(a.x, a.y, 3.2, true); this._tick(b.x, b.y, 3.2, true);
+      if (label) {
+        this.textS((a.x + b.x) / 2, a.y + (o.labelDy == null ? 12 : o.labelDy), label, {
+          size: o.size || 11, color: o.tc || T.ink2, align: 'center', baseline: 'middle', mono: true
+        });
+      }
+      return this;
+    }
+
+    /* 竖直尺寸线 */
+    dimV(x, y1, y2, label, o) {
+      o = o || {};
+      const c = this.ctx;
+      const a = this.Pt(x, y1), b = this.Pt(x, y2);
+      this._s({ c: o.c || T.ink3, w: o.w || 1 });
+      c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+      this._tick(a.x, a.y, 3.2, false); this._tick(b.x, b.y, 3.2, false);
+      if (label) {
+        this.textS(a.x - (o.labelDx == null ? 10 : o.labelDx), (a.y + b.y) / 2, label, {
+          size: o.size || 11, color: o.tc || T.ink2, align: 'right', baseline: 'middle', mono: true
+        });
+      }
+      return this;
+    }
+
+    /* 屏幕坐标文字 */
+    textS(px, py, str, o) {
+      o = o || {};
+      const c = this.ctx;
+      c.save();
+      c.globalAlpha = o.a == null ? 1 : o.a;
+      c.font = (o.weight || 400) + ' ' + (o.size || 12) + 'px ' + (o.mono ? MONO : FONT);
+      c.fillStyle = o.color || T.ink;
+      c.textAlign = o.align || 'center';
+      c.textBaseline = o.baseline || 'middle';
+      if (o.rotate) {
+        c.translate(px, py); c.rotate(o.rotate); px = 0; py = 0;
+      }
+      c.fillText(str, px, py);
+      c.restore();
+      return this;
+    }
+
+    /* 世界坐标文字（锚点随图形走） */
+    text(x, y, str, o) {
+      const p = this.Pt(x, y);
+      return this.textS(p.x, p.y, str, o);
+    }
+
+    /* 固定端（左/右侧剖面线） */
+    wall(x, y0, y1, o) {
+      o = o || {};
+      const a = this.Pt(x, y0), b = this.Pt(x, y1);
+      this._s({ c: o.c || T.ink, w: o.w || 2.2 });
+      const c = this.ctx;
+      c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+      const dir = o.dir == null ? -1 : o.dir;   // -1: 剖面线在左侧
+      const n = o.n || 12, len = 10;
+      this._s({ c: o.c || T.ink2, w: 1.1 });
+      const step = (b.y - a.y) / n;
+      for (let i = 0; i < n; i++) {
+        const sy = a.y + step * (i + 0.5);
+        c.beginPath();
+        c.moveTo(a.x, sy);
+        c.lineTo(a.x + dir * len, sy + len * 0.85);
+        c.stroke();
+      }
+      return this;
+    }
+
+    /* 节点竖线（分段位置） */
+    node(x, y0, y1, o) {
+      return this.line(x, y0, x, y1, Object.assign({ c: T.ink3, w: 1, dash: [4, 4] }, o || {}));
+    }
+
+    /* 坐标系箭头（局部小坐标） */
+    triad(x, y, len, o) {
+      o = o || {};
+      this.arrow(x, y, x + len, y, { c: o.c || T.ink2, w: 1.3, head: 7 });
+      this.arrow(x, y, x, y + len, { c: o.c || T.ink2, w: 1.3, head: 7 });
+      if (o.label !== false) {
+        this.text(x + len * 1.12, y, 'x', { size: 10, color: T.ink3, mono: true });
+        this.text(x, y + len * 1.2, 'y', { size: 10, color: T.ink3, mono: true });
+      }
+      return this;
+    }
+  }
+
+  function sign(v) { return v < 0 ? -1 : v > 0 ? 1 : 0; }
+
+  /* ==========================================================================
+   * Plot —— 内力图 / 曲线图坐标系（含网格、刻度、零线、区域填充）
+   * ========================================================================== */
+  class Plot {
+    constructor(canvas, o) {
+      o = o || {};
+      const dpr = Math.max(1, Math.min(3, global.devicePixelRatio || 1));
+      const r = canvas.getBoundingClientRect();
+      this.W = Math.max(1, Math.round(r.width));
+      this.H = Math.max(1, Math.round(r.height));
+      canvas.width = Math.round(this.W * dpr);
+      canvas.height = Math.round(this.H * dpr);
+      this.ctx = canvas.getContext('2d');
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.m = Object.assign({ l: 58, r: 92, t: 26, b: 40 }, o.m || {});
+      this.d = Object.assign({ x0: 0, x1: 100, y0: -50, y1: 50 }, o.domain || {});
+      this.bg = o.bg || T.bg;
+    }
+    X(x) { return this.m.l + (x - this.d.x0) / (this.d.x1 - this.d.x0) * (this.W - this.m.l - this.m.r); }
+    Y(y) { return this.H - this.m.b - (y - this.d.y0) / (this.d.y1 - this.d.y0) * (this.H - this.m.t - this.m.b); }
+    clear() {
+      const c = this.ctx;
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, this.W * 4, this.H * 4);
+      c.restore();
+      c.fillStyle = this.bg; c.fillRect(0, 0, this.W, this.H);
+      return this;
+    }
+    /* 区域填充（世界坐标） */
+    area(x0, x1, y0v, y1v, fill) {
+      const c = this.ctx;
+      const a = this.X(x0), b = this.X(x1);
+      const yTop = this.Y(Math.max(y0v, y1v)), yBot = this.Y(Math.min(y0v, y1v));
+      c.fillStyle = fill;
+      c.fillRect(a, yTop, Math.max(1, b - a), Math.max(1, yBot - yTop));
+      return this;
+    }
+    poly(pts, o) {
+      o = o || {};
+      const c = this.ctx;
+      c.save();
+      c.lineWidth = o.w || 2;
+      c.strokeStyle = o.c || T.tension;
+      c.setLineDash(o.dash || []);
+      c.lineJoin = 'round';
+      c.beginPath();
+      pts.forEach(function (p, i) {
+        const x = this.X(p[0]), y = this.Y(p[1]);
+        if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+      }, this);
+      c.stroke();
+      c.restore();
+      return this;
+    }
+    /* 坐标轴 + 刻度 + 标签 */
+    axes(o) {
+      o = o || {};
+      const c = this.ctx, m = this.m;
+      const xt = o.xticks || [], yt = o.yticks || [];
+      /* 网格 */
+      c.save();
+      c.strokeStyle = T.grid; c.lineWidth = 1;
+      c.beginPath();
+      xt.forEach(function (t) { const x = Math.round(this.X(t)) + 0.5; c.moveTo(x, m.t); c.lineTo(x, this.H - m.b); }, this);
+      yt.forEach(function (t) { const y = Math.round(this.Y(t)) + 0.5; c.moveTo(m.l, y); c.lineTo(this.W - m.r, y); }, this);
+      c.stroke();
+      /* 零线 */
+      if (this.d.y0 <= 0 && this.d.y1 >= 0) {
+        const y0 = Math.round(this.Y(0)) + 0.5;
+        c.strokeStyle = T.axis; c.lineWidth = 1.2;
+        c.beginPath(); c.moveTo(m.l, y0); c.lineTo(this.W - m.r, y0); c.stroke();
+      }
+      /* 框线 */
+      c.strokeStyle = T.axis; c.lineWidth = 1.1;
+      c.strokeRect(m.l + 0.5, m.t + 0.5, this.W - m.l - m.r, this.H - m.t - m.b);
+      /* 刻度文字 */
+      c.fillStyle = T.ink3;
+      c.font = '10.5px ' + MONO;
+      c.textAlign = 'center'; c.textBaseline = 'top';
+      xt.forEach(function (t) { c.fillText(String(t), this.X(t), this.H - m.b + 7); }, this);
+      c.textAlign = 'right'; c.textBaseline = 'middle';
+      yt.forEach(function (t) {
+        c.fillText(String(t), m.l - 7, this.Y(t));
+      }, this);
+      /* 轴名 */
+      c.fillStyle = T.ink2;
+      c.font = '11px ' + FONT;
+      c.textAlign = 'right'; c.textBaseline = 'bottom';
+      if (o.xlabel) c.fillText(o.xlabel, this.W - m.r, this.H - 4);
+      if (o.ylabel) { c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText(o.ylabel, m.l, 6); }
+      if (o.unit) {
+        c.textAlign = 'right'; c.textBaseline = 'top';
+        c.fillStyle = T.ink3;
+        c.fillText(o.unit, this.W - m.r - 2, 6);
+      }
+      c.restore();
+      return this;
+    }
+    text(x, y, str, o) {
+      o = o || {};
+      const c = this.ctx;
+      c.save();
+      c.font = (o.weight || 600) + ' ' + (o.size || 11) + 'px ' + (o.mono ? MONO : FONT);
+      c.fillStyle = o.color || T.ink;
+      c.textAlign = o.align || 'center';
+      c.textBaseline = o.baseline || 'middle';
+      c.fillText(str, this.X(x) + (o.dx || 0), this.Y(y) + (o.dy || 0));
+      c.restore();
+      return this;
+    }
+  }
+
+  /* ---------- 注册表 ---------- */
+  const modules = [];
+  function register(mod) {
+    if (!mod || !mod.id) throw new Error('module 必须有 id');
+    const i = modules.findIndex(function (m) { return m.id === mod.id; });
+    if (i >= 0) modules[i] = mod; else modules.push(mod);
+  }
+  function list() { return modules.slice(); }
+
+  global.Art = { T: T, FONT: FONT, MONO: MONO, fmt: fmt, fmtS: fmtS, clamp: clamp, Painter: Painter, Plot: Plot, register: register, list: list };
+})(window);
+
+
+</script>
+<script>
+/* ==========================================================================
+ * ui.js —— 参数面板 / 结果面板的声明式渲染
+ * 模块只需给出 params 与 results 描述，界面自动生成。
+ * ========================================================================== */
+(function (global) {
+  'use strict';
+
+  const F = global.Art.fmt;
+
+  function el(tag, cls, html) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html != null) n.innerHTML = html;
+    return n;
+  }
+
+  /* ---------- 参数面板 ----------
+   * groups: [{ title, items:[{key,label,min,max,step,value,unit,digits}] }]
+   * 返回 { read(), reset() }
+   */
+  function buildParams(host, groups, onChange) {
+    host.innerHTML = '';
+    const state = {};
+    const defaults = {};
+    const controls = [];
+
+    groups.forEach(function (g) {
+      const box = el('div', 'pgroup');
+      box.appendChild(el('div', 'pgroup-title', '<i></i>' + g.title));
+      g.items.forEach(function (sp) {
+        state[sp.key] = sp.value;
+        defaults[sp.key] = sp.value;
+
+        const row = el('div', 'prow');
+        const top = el('div', 'prow-top');
+        const name = el('span', 'pname', sp.label);
+        const val = el('span', 'pval');
+        const unit = sp.unit ? '<u>' + sp.unit + '</u>' : '';
+        const digits = sp.digits == null ? 0 : sp.digits;
+        const paint = function (v) { val.innerHTML = F(v, digits) + unit; };
+        paint(sp.value);
+        top.appendChild(name); top.appendChild(val);
+
+        const inp = document.createElement('input');
+        inp.type = 'range';
+        inp.min = sp.min; inp.max = sp.max;
+        inp.step = sp.step == null ? 1 : sp.step;
+        inp.value = sp.value;
+        inp.addEventListener('input', function () {
+          const v = parseFloat(inp.value);
+          state[sp.key] = v;
+          paint(v);
+          if (onChange) onChange(sp.key, v);
+        });
+
+        row.appendChild(top);
+        row.appendChild(inp);
+        box.appendChild(row);
+        controls.push({ sp: sp, inp: inp, paint: paint });
+      });
+      host.appendChild(box);
+    });
+
+    return {
+      read: function () {
+        const o = {};
+        for (const k in state) o[k] = state[k];
+        return o;
+      },
+      reset: function () {
+        controls.forEach(function (c) {
+          c.inp.value = defaults[c.sp.key];
+          state[c.sp.key] = defaults[c.sp.key];
+          c.paint(defaults[c.sp.key]);
+        });
+        if (onChange) onChange(null, null);
+      }
+    };
+  }
+
+  /* ---------- 结果面板 ----------
+   * groups: [{ title, rows:[{k,v,u,tone}] }]  tone: '' | 'ten' | 'com' | 'ok' | 'bad'
+   * extra:  { verdict:{text, ok:true, badge:'σ ≤ [σ]'}, hint:'...' }
+   */
+  function renderResults(host, groups, extra) {
+    host.innerHTML = '';
+    (groups || []).forEach(function (g) {
+      /* 公式代入卡 */
+      if (g.formulas) {
+        const box = el('div', 'fgroup');
+        box.appendChild(el('div', 'fgroup-title', g.title));
+        g.formulas.forEach(function (line) {
+          const d = el('div', 'fline');
+          d.innerHTML = line;
+          box.appendChild(d);
+        });
+        host.appendChild(box);
+        return;
+      }
+
+      const box = el('div', 'rgroup');
+      box.appendChild(el('div', 'rgroup-title', g.title));
+      (g.rows || []).forEach(function (r) {
+        const row = el('div', 'rrow' + (r.tone ? ' ' + r.tone : ''));
+        row.appendChild(el('span', 'k', r.k));
+        row.appendChild(el('span', 'dot'));
+        const v = el('span', 'v');
+        v.textContent = r.v;
+        row.appendChild(v);
+        if (r.u) row.appendChild(el('span', 'u', r.u));
+        box.appendChild(row);
+      });
+      host.appendChild(box);
+    });
+
+    if (extra && extra.verdict) {
+      const vd = extra.verdict;
+      const d = el('div', 'verdict ' + (vd.ok ? 'ok' : 'bad'));
+      d.appendChild(el('span', '', vd.text));
+      if (vd.badge) d.appendChild(el('span', 'badge', vd.badge));
+      host.appendChild(d);
+    }
+    if (extra && extra.hint) {
+      const h = el('div', 'hintcard', extra.hint);
+      host.appendChild(h);
+    }
+  }
+
+  global.UI = { buildParams: buildParams, renderResults: renderResults };
+})(window);
+</script>
+<script>
+﻿/* ==========================================================================
+ * m-9-1.js —— 第9章 9-1 传动轴扭矩图与强度/刚度校核（例 9-7）
+ * 功率 → 外力偶 → 扭矩图 → 各段切应力 / 单位长度扭转角 → 双条件校核
+ * ========================================================================== */
+(function (global) {
+  'use strict';
+
+  const A = global.Art, T = A.T;
+  const fmt = A.fmt, fmtS = A.fmtS;
+  const PI = Math.PI;
+
+  const mod = {
+    id: 'ch9-1',
+    code: '9-1',
+    name: '传动轴校核',
+    hint: '例9-7：阶梯传动轴扭矩图 + 强度与刚度双校核',
+    header: '工程力学 · 第9章 扭转',
+    modelTitle: '阶梯传动轴（轮1 输出 · 轮3 输入）',
+    modelHint: 'Mₑ = 9549 P / n',
+    chartTitle: '扭矩图 T(x)',
+    chartHint: '单位 N·m',
+    foot: '例9-7 · 强度条件 τmax = T/Wt ≤ [τ] · 刚度条件 φ′ = T/(GIp) ≤ [φ′]',
+
+    legend: [
+      { c: '#4f46e5', t: '输入轮 Mₑ₃' },
+      { c: '#ea8c2f', t: '输出轮 Mₑ₁ / Mₑ₂' },
+      { c: '#1e293b', t: '扭矩图 T(x)' }
+    ],
+
+    params: [
+      {
+        title: '工作参数',
+        items: [
+          { key: 'n', label: '转速 n', min: 50, max: 600, step: 10, value: 200, unit: 'r/min' },
+          { key: 'P1', label: '轮1 功率 P₁（输出）', min: 1, max: 60, step: 1, value: 13, unit: 'kW' },
+          { key: 'P3', label: '轮3 功率 P₃（输入）', min: 1, max: 80, step: 1, value: 30, unit: 'kW' }
+        ]
+      },
+      {
+        title: '几何参数',
+        items: [
+          { key: 'd1', label: '细段直径 d₁', min: 20, max: 80, step: 2, value: 40, unit: 'mm' },
+          { key: 'd2', label: '粗段直径 d₂', min: 30, max: 120, step: 2, value: 70, unit: 'mm' },
+          { key: 'l1', label: '跨距 l_AC', min: 10, max: 150, step: 5, value: 50, unit: 'cm' },
+          { key: 'l2', label: '跨距 l_CD', min: 10, max: 150, step: 5, value: 30, unit: 'cm' },
+          { key: 'l3', label: '跨距 l_DB', min: 20, max: 250, step: 5, value: 100, unit: 'cm' }
+        ]
+      },
+      {
+        title: '材料与许用值',
+        items: [
+          { key: 'G', label: '剪切模量 G', min: 40, max: 120, step: 5, value: 80, unit: 'GPa' },
+          { key: 'tau', label: '许用切应力 [τ]', min: 20, max: 150, step: 5, value: 60, unit: 'MPa' },
+          { key: 'phi', label: '许用扭转角 [φ′]', min: 0.2, max: 4, step: 0.1, value: 2, unit: '°/m', digits: 1 }
+        ]
+      }
+    ],
+
+    /* ---------------- 计算 ---------------- */
+    compute: function (p) {
+      const Me1 = 9549 * p.P1 / p.n;         // N·m 轮1
+      const Me3 = 9549 * p.P3 / p.n;         // N·m 轮3
+      const Me2 = Math.abs(Me3 - Me1);       // N·m 轮2（平衡）
+      const gM = p.G * 1000;                 // MPa
+
+      const L1 = p.l1 * 10, L2 = p.l2 * 10, L3 = p.l3 * 10;   // mm
+      const xD = L1 + L2, total = xD + L3;
+
+      /* 扭矩：AC、CD 段承载轮1；DB 段承载轮3 */
+      const T1 = -Me1, T3 = -Me3;
+
+      const segs = [
+        { i: 0, x0: 0, x1: xD, L: xD, d: p.d1, T: T1, name: 'AC/CD 段' },
+        { i: 1, x0: xD, x1: total, L: L3, d: p.d2, T: T3, name: 'DB 段' }
+      ];
+
+      segs.forEach(function (s) {
+        s.Wt = PI * Math.pow(s.d, 3) / 16;                 // mm³
+        s.Ip = PI * Math.pow(s.d, 4) / 32;                 // mm⁴
+        s.tau = Math.abs(s.T) * 1000 / s.Wt;               // MPa
+        s.phi = Math.abs(s.T) * 1000 / (gM * s.Ip) * 1000 * 180 / PI;  // °/m
+        s.okTau = s.tau <= p.tau + 1e-9;
+        s.okPhi = s.phi <= p.phi + 1e-9;
+      });
+
+      return {
+        Me1: Me1, Me2: Me2, Me3: Me3,
+        segs: segs, total: total, xC: L1, xD: xD,
+        l1: L1, l2: L2, l3: L3, gM: gM,
+        allowTau: p.tau, allowPhi: p.phi,
+        ok: segs.every(function (s) { return s.okTau && s.okPhi; })
+      };
+    },
+
+    pill: function (r) {
+      return { text: r.ok ? 'τ · φ′ 均满足' : '超出许用值', bad: !r.ok };
+    },
+
+    /* ---------------- 绘制 ---------------- */
+    render: function (cv, p, r) {
+      this.model(cv.model, r);
+      this.chart(cv.chart, r);
+    },
+
+    model: function (canvas, r) {
+      const L = r.total;
+      const P = new A.Painter(canvas, { pad: 24 });
+      P.setWorld(-0.10 * L, 1.10 * L, -0.245 * L, 0.205 * L);
+      P.clear();
+
+      const vs = 1.9;                                  // 直径视觉放大系数
+      const r1 = r.segs[0].d / 2 * vs, r2 = r.segs[1].d / 2 * vs;
+      const yA = 0.155 * L;                            // 力偶标注高度
+
+      /* 轴身 */
+      P.fillRect(0, -r1, r.xD, 2 * r1, '#eaf2fb');
+      P.fillRect(r.xD, -r2, L - r.xD, 2 * r2, '#e3eef9');
+      P.line(0, r1, r.xD, r1, { c: T.steelEdge, w: 1.6 });
+      P.line(0, -r1, r.xD, -r1, { c: T.steelEdge, w: 1.6 });
+      P.line(r.xD, r2, L, r2, { c: T.steelEdge, w: 1.6 });
+      P.line(r.xD, -r2, L, -r2, { c: T.steelEdge, w: 1.6 });
+      P.line(r.xD, -r2, r.xD, -r1, { c: T.steelEdge, w: 1.6 });
+      P.line(r.xD, r1, r.xD, r2, { c: T.steelEdge, w: 1.6 });
+      P.line(0, -r1, 0, r1, { c: T.steelEdge, w: 1.6 });
+      P.ellipse(L, 0, r2 * 0.24, r2, { c: T.steelEdge, w: 1.2, fill: '#f4f8fd' });
+
+      /* 轴线 */
+      P.line(-0.03 * L, 0, 1.02 * L, 0, { c: '#a9bccf', w: 1, dash: [10, 4, 2, 4] });
+
+      /* 三个力偶：轮1(A) 输出、轮2(D) 输出、轮3(B) 输入 */
+      const me = [
+        { x: 0, v: r.Me1, lab: 'Mₑ₁', role: '输出', c: T.accent, a0: PI * 0.76, a1: PI * 0.24 },
+        { x: r.xD, v: r.Me2, lab: 'Mₑ₂', role: '输出', c: T.accent, a0: PI * 0.76, a1: PI * 0.24 },
+        { x: L, v: r.Me3, lab: 'Mₑ₃', role: '输入', c: T.tension, a0: PI * 0.80, a1: PI * 0.20 }
+      ];
+      me.forEach(function (m) {
+        const rad = Math.max(r1, r2) + 0.016 * L;
+        P.arcArrow(m.x, 0, rad, m.a0, m.a1, { c: m.c, w: 2, head: 10 });
+        P.text(m.x, yA, m.lab + '=' + fmt(m.v, 0) + ' N·m', {
+          size: 11.5, color: m.c, weight: 600, mono: true
+        });
+        if (!P.compact) P.text(m.x, yA - 0.042 * L, m.role, { size: 10.5, color: T.ink3 });
+      });
+
+      /* 位置标注 */
+      P.text(0, -r1 - 0.055 * L, 'A', { size: 12, color: T.ink2, weight: 700 });
+      P.text(r.xC, -r1 - 0.055 * L, 'C', { size: 12, color: T.ink2, weight: 700 });
+      P.text(r.xD, -r2 - 0.055 * L, 'D', { size: 12, color: T.ink2, weight: 700 });
+      P.text(L, -r2 - 0.055 * L, 'B', { size: 12, color: T.ink2, weight: 700 });
+
+      /* 直径标注（贴轴上下缘，避免与端部弧箭头打架） */
+      P.text(r.xC / 2, r1 + 0.035 * L, 'd₁=' + fmt(r.segs[0].d, 0) + ' mm', {
+        size: 10.5, color: T.ink3, mono: true
+      });
+      P.text((r.xD + L) / 2, r2 + 0.035 * L, 'd₂=' + fmt(r.segs[1].d, 0) + ' mm', {
+        size: 10.5, color: T.ink3, mono: true
+      });
+
+      /* 跨距尺寸线 */
+      const yd = -0.19 * L;
+      P.dimH(0, r.xC, yd, '');
+      P.dimH(r.xC, r.xD, yd, '');
+      P.dimH(r.xD, L, yd, '');
+      P.text(r.xC / 2, yd - 0.032 * L, 'l_AC=' + fmt(r.l1 / 1000, 2) + ' m', { size: 10.5, color: T.ink2, mono: true });
+      P.text((r.xC + r.xD) / 2, yd - 0.032 * L, 'l_CD=' + fmt(r.l2 / 1000, 2) + ' m', { size: 10.5, color: T.ink2, mono: true });
+      P.text((r.xD + L) / 2, yd - 0.032 * L, 'l_DB=' + fmt(r.l3 / 1000, 2) + ' m', { size: 10.5, color: T.ink2, mono: true });
+    },
+
+    chart: function (canvas, r) {
+      const tmax = Math.max.apply(null, r.segs.map(function (s) { return Math.abs(s.T); }).concat([100]));
+      const top = Math.ceil(tmax / 500) * 500;
+      const plot = new A.Plot(canvas, {
+        domain: { x0: 0, x1: r.total, y0: -top, y1: top },
+        m: { l: 68, r: 104, t: 28, b: 42 }
+      });
+      plot.clear();
+
+      const xt = [0, r.xC, r.xD, r.total];
+      plot.axes({
+        xticks: xt,
+        yticks: [-top, -top / 2, 0, top / 2, top],
+        xlabel: 'x / mm',
+        unit: '单位：N·m（按右手法则取正值绘图）'
+      });
+
+      const pts = [];
+      r.segs.forEach(function (s) {
+        const col = s.T > 0 ? T.tension : T.compress;
+        plot.area(s.x0, s.x1, 0, s.T, s.T > 0 ? 'rgba(46,111,208,.14)' : 'rgba(208,85,79,.14)');
+        pts.push([s.x0, s.T], [s.x1, s.T]);
+        plot.text((s.x0 + s.x1) / 2, s.T, 'T=' + fmtS(s.T, 0), {
+          color: col === T.tension ? '#1f5aa8' : '#a8403a',
+          size: 11.5, dy: s.T >= 0 ? -12 : 14, mono: true
+        });
+      });
+      plot.poly(pts, { c: '#2b3a4b', w: 2 });
+      plot.poly([[r.xD, r.segs[0].T], [r.xD, r.segs[1].T]], { c: '#2b3a4b', w: 2 });
+      plot.text(r.total, top, '|T|max=' + fmt(tmax, 0) + ' N·m', {
+        color: T.ink2, size: 10.5, dy: 15, align: 'right', mono: true
+      });
+    },
+
+    /* ---------------- 结果 ---------------- */
+    results: function (r) {
+      const a = r.segs[0], b = r.segs[1];
+      return [
+        {
+          title: '外力偶矩',
+          rows: [
+            { k: '轮1 Mₑ₁', v: fmt(r.Me1, 0), u: 'N·m' },
+            { k: '轮2 Mₑ₂', v: fmt(r.Me2, 0), u: 'N·m' },
+            { k: '轮3 Mₑ₃', v: fmt(r.Me3, 0), u: 'N·m' }
+          ]
+        },
+        {
+          title: '扭矩',
+          rows: [
+            { k: 'T_AC = T_CD', v: fmtS(a.T, 0), u: 'N·m', tone: 'com' },
+            { k: 'T_DB', v: fmtS(b.T, 0), u: 'N·m', tone: 'com' }
+          ]
+        },
+        {
+          title: '切应力 τ = T/Wt',
+          rows: [
+            { k: 'τ(AC/DC, d₁)', v: fmt(a.tau, 1), u: 'MPa', tone: a.okTau ? 'ok' : 'bad' },
+            { k: 'τ(DB, d₂)', v: fmt(b.tau, 1), u: 'MPa', tone: b.okTau ? 'ok' : 'bad' },
+            { k: '许用切应力 [τ]', v: fmt(r.allowTau, 0), u: 'MPa' }
+          ]
+        },
+        {
+          title: '单位长度扭转角 φ′',
+          rows: [
+            { k: 'φ′(AC/DC)', v: fmt(a.phi, 2), u: '°/m', tone: a.okPhi ? 'ok' : 'bad' },
+            { k: 'φ′(DB)', v: fmt(b.phi, 2), u: '°/m', tone: b.okPhi ? 'ok' : 'bad' },
+            { k: '许用值 [φ′]', v: fmt(r.allowPhi, 1), u: '°/m' }
+          ]
+        },
+        {
+          title: '强度条件代入（AC/DC 段，d₁）',
+          formulas: [
+            'W<sub>t</sub> = πd³/16 = π×' + fmt(a.d, 0) + '³/16 = <em>' + fmt(a.Wt / 1e3, 2) + '×10³ mm³</em>',
+            'τ = T/W<sub>t</sub> = ' + fmt(Math.abs(a.T) * 1000, 0) + ' / ' + fmt(a.Wt / 1e3, 2) + '×10³ = <b>' +
+              fmt(a.tau, 1) + ' MPa</b>  ' + (a.okTau ? '≤' : '&gt;') + ' [τ]=' + fmt(r.allowTau, 0)
+          ]
+        },
+        {
+          title: '刚度条件代入（AC/DC 段，d₁）',
+          formulas: [
+            'I<sub>p</sub> = πd⁴/32 = π×' + fmt(a.d, 0) + '⁴/32 = <em>' + fmt(a.Ip / 1e4, 2) + '×10⁴ mm⁴</em>',
+            'φ′ = T/(GI<sub>p</sub>)·180/π = ' + fmt(Math.abs(a.T) * 1000, 0) + ' / (' + fmt(r.gM, 0) + '×' +
+              fmt(a.Ip / 1e4, 2) + '×10⁴) ×180/π = <b>' + fmt(a.phi, 2) + ' °/m</b>  ' +
+              (a.okPhi ? '≤' : '&gt;') + ' [φ′]=' + fmt(r.allowPhi, 1)
+          ]
+        }
+      ];
+    },
+
+    extra: function (r) {
+      const a = r.segs[0], b = r.segs[1];
+      const bad = [];
+      if (!a.okTau) bad.push('AC/DC 段强度');
+      if (!b.okTau) bad.push('DB 段强度');
+      if (!a.okPhi) bad.push('AC/DC 段刚度');
+      if (!b.okPhi) bad.push('DB 段刚度');
+      return {
+        verdict: {
+          text: r.ok ? '强度与刚度均满足要求' : '不满足：' + bad.join('、'),
+          ok: r.ok,
+          badge: r.ok ? 'τ,φ′ ≤ 许用值' : '需加大直径'
+        },
+        hint: '<b>看这里：</b>细段 d₁ 由<b>刚度</b>控制（' + fmt(a.phi, 2) + '°/m 已接近限值 ' +
+          fmt(r.allowPhi, 1) + '°/m），粗段 d₂ 由<b>强度</b>富余很大。拖动 d₁ 变小，红字会先出现在刚度一栏。'
+      };
+    }
+  };
+
+  A.register(mod);
+})(window);
+
+
+</script>
+<script>
+﻿/* ==========================================================================
+ * m-9-2.js —— 第9章 9-2 按强度与刚度设计轴径（例 9-6）
+ * 强度条件定 d、刚度条件定 d，取大者；并给出 d 随 [φ′] 变化的控制曲线
+ * ========================================================================== */
+(function (global) {
+  'use strict';
+
+  const A = global.Art, T = A.T;
+  const fmt = A.fmt, fmtS = A.fmtS;
+  const PI = Math.PI;
+
+  /* T: kN·m → 强度所需 d(mm) */
+  function dByTau(TkNm, tau) {
+    return Math.pow(16 * TkNm * 1e6 / (PI * tau), 1 / 3);
+  }
+  /* T: kN·m → 刚度所需 d(mm)，[φ′] 单位 °/m */
+  function dByPhi(TkNm, G, phi) {
+    const d_m = Math.pow(32 * TkNm * 1000 * 180 / (G * 1e9 * PI * PI * phi), 0.25);
+    return d_m * 1000;
+  }
+
+  const mod = {
+    id: 'ch9-2',
+    code: '9-2',
+    name: '轴径设计',
+    hint: '例9-6：强度条件 vs 刚度条件，取大者定直径',
+    header: '工程力学 · 第9章 扭转',
+    modelTitle: '圆轴横截面（按控制条件定 d）',
+    modelHint: 'τmax ≤ [τ] 且 φ′ ≤ [φ′]',
+    chartTitle: '所需直径 d 随许用扭转角的变化',
+    chartHint: '单位 mm',
+    foot: '例9-6 · dτ = ∛(16T/π[τ]) · dφ = ⁴√(32T×180/(Gπ²[φ′]))',
+
+    legend: [
+      { c: '#4f46e5', t: '刚度要求 dφ' },
+      { c: '#1d4ed8', t: '强度要求 dτ' },
+      { c: '#94a3b8', t: '当前 [φ′] 位置' }
+    ],
+
+    pill: function (r) {
+      return { text: r.byPhi ? '刚度控制 dφ=' + fmt(r.d, 1) : '强度控制 dτ=' + fmt(r.d, 1) };
+    },
+
+    params: [
+      {
+        title: '荷载与材料',
+        items: [
+          { key: 'T', label: '轴传递扭矩 T', min: 0.5, max: 20, step: 0.1, value: 4.21, unit: 'kN·m', digits: 2 },
+          { key: 'G', label: '剪切模量 G', min: 40, max: 120, step: 5, value: 80, unit: 'GPa' },
+          { key: 'tau', label: '许用切应力 [τ]', min: 20, max: 150, step: 5, value: 70, unit: 'MPa' },
+          { key: 'phi', label: '许用扭转角 [φ′]', min: 0.2, max: 4, step: 0.1, value: 1, unit: '°/m', digits: 1 }
+        ]
+      },
+      {
+        title: '截面形式',
+        items: [
+          { key: 'hollow', label: '空心（1=空心，0=实心）', min: 0, max: 1, step: 1, value: 0 },
+          { key: 'alpha', label: '内外径比 α = d₀/D', min: 0.4, max: 0.9, step: 0.05, value: 0.8, unit: '', digits: 2 }
+        ]
+      }
+    ],
+
+    compute: function (p) {
+      const dT = dByTau(p.T, p.tau);
+      const dP = dByPhi(p.T, p.G, p.phi);
+      const byPhi = dP > dT;
+      const d = Math.max(dT, dP);
+
+      let D = d, d0 = 0;
+      if (p.hollow === 1) {
+        const a = p.alpha;
+        D = d / Math.pow(1 - Math.pow(a, 4), 1 / 3);   // 等强度等直径换算
+        d0 = a * D;
+      }
+      return {
+        T: p.T, dT: dT, dP: dP, d: d, byPhi: byPhi,
+        hollow: p.hollow === 1, alpha: p.alpha, D: D, d0: d0,
+        tau: p.tau, phiAllow: p.phi, G: p.G,
+        phiCrit: 32 * p.T * 1000 * 180 / (p.G * 1e9 * PI * PI * Math.pow(dT / 1000, 4))
+      };
+    },
+
+    render: function (cv, p, r) {
+      this.model(cv.model, r);
+      this.chart(cv.chart, r);
+    },
+
+    /* 截面图 */
+    model: function (canvas, r) {
+      const P = new A.Painter(canvas, { pad: 30 });
+      const R = r.hollow ? r.D / 2 : r.d / 2;
+      const span = R * 2.9;
+      P.setWorld(-span, span, -span * 0.66, span * 0.60);
+      P.clear();
+
+      const cx = r.hollow ? -R * 0.55 : 0;
+
+      if (r.hollow) {
+        P.ring(cx, 0, r.d0 / 2, R, { fill: '#eaf2fb', hatch: true, hatchColor: '#b9cde0', c: T.steelEdge, w: 1.8 });
+        P.line(cx - R * 1.15, 0, cx + R * 1.15, 0, { c: '#a9bccf', w: 1, dash: [12, 3, 2, 3] });
+        P.line(cx, -R * 1.15, cx, R * 1.15, { c: '#a9bccf', w: 1, dash: [12, 3, 2, 3] });
+        P.dimH(cx - R, cx + R, -R * 1.20, P.compact ? '' : 'D', { labelDy: -12 });
+        P.dimH(cx - r.d0 / 2, cx + r.d0 / 2, -R * 0.20, 'd₀');
+        P.text(cx, R * 1.28, '空心截面  α=' + fmt(r.alpha, 2), { size: 12, color: T.ink2, weight: 600 });
+      } else {
+        P.disc(0, 0, R, { fill: '#eaf2fb', hatch: true, hatchColor: '#b9cde0', c: T.steelEdge, w: 1.8 });
+        P.line(-R * 1.15, 0, R * 1.15, 0, { c: '#a9bccf', w: 1, dash: [12, 3, 2, 3] });
+        P.line(0, -R * 1.15, 0, R * 1.15, { c: '#a9bccf', w: 1, dash: [12, 3, 2, 3] });
+        P.dimH(-R, R, -R * 1.20, P.compact ? '' : 'd', { labelDy: -12 });
+        P.text(0, R * 1.30, '实心截面', { size: 12, color: T.ink2, weight: 600 });
+      }
+
+      /* 控制条件标签 */
+      const tag = r.byPhi ? '刚度控制' : '强度控制';
+      const col = r.byPhi ? T.accent : T.tension;
+      P.text(cx, -R * 1.74, tag + ' · d = ' + fmt(r.d, 1) + ' mm', {
+        size: 13, color: col, weight: 700
+      });
+      P.text(cx, -R * 1.98, 'τmax=' + fmt(r.T * 1e6 / (PI * Math.pow(r.d, 3) / 16), 1) + ' MPa ≤ [τ]=' + fmt(r.tau, 0) +
+        '   φ′=' + fmt(r.T * 1e3 * 1000 / (r.G * 1000 * PI * Math.pow(r.d, 4) / 32) * 1000 * 180 / PI, 2) + ' °/m',
+        { size: 10.5, color: T.ink3 });
+    },
+
+    /* d 随 [φ′] 曲线 */
+    chart: function (canvas, r) {
+      const phiMax = 4;
+      const dT = r.dT;
+      const dAt = function (phi) { return dByPhi(r.T, r.G, phi); };
+      const dMax = Math.max(dAt(0.2), dT) * 1.25;
+
+      const plot = new A.Plot(canvas, {
+        domain: { x0: 0, x1: phiMax, y0: 0, y1: dMax },
+        m: { l: 66, r: 96, t: 28, b: 42 }
+      });
+      plot.clear();
+      plot.axes({
+        xticks: [0, 1, 2, 3, 4],
+        yticks: [0, Math.round(dMax / 3), Math.round(dMax * 2 / 3), Math.round(dMax)],
+        xlabel: '[φ′] / (°/m)',
+        unit: '纵轴：所需直径 d / mm'
+      });
+
+      /* 刚度曲线 */
+      const pts = [];
+      for (let i = 2; i <= 40; i++) {
+        const x = i / 10;
+        pts.push([x, dAt(x)]);
+      }
+      plot.poly(pts, { c: T.accent, w: 2.2 });
+
+      /* 强度水平线 */
+      plot.poly([[0, dT], [phiMax, dT]], { c: T.tension, w: 2, dash: [7, 5] });
+
+      plot.text(0.15, dT, '强度要求 dτ=' + fmt(dT, 1), {
+        color: '#1f5aa8', size: 10.5, align: 'left', dy: -11, mono: true
+      });
+      plot.text(3.6, dAt(3.6), '刚度要求 dφ', {
+        color: T.accent, size: 10.5, align: 'right', dy: -12, mono: true
+      });
+
+      /* 当前点 */
+      plot.poly([[r.phiAllow, 0], [r.phiAllow, dMax]], { c: '#9fb3c8', w: 1, dash: [4, 4] });
+      const cp = [r.phiAllow, r.d];
+      plot.poly([[cp[0] - 0.06, cp[1]], [cp[0] + 0.06, cp[1]]], { c: T.ink, w: 2 });
+      plot.text(cp[0], cp[1], ' d=' + fmt(r.d, 1), {
+        color: T.ink, size: 11, align: 'left', dy: -12, mono: true, weight: 700
+      });
+    },
+
+    results: function (r) {
+      return [
+        {
+          title: '强度条件',
+          rows: [
+            { k: 'dτ = ∛(16T/π[τ])', v: fmt(r.dT, 1), u: 'mm', tone: r.byPhi ? '' : 'ten' }
+          ]
+        },
+        {
+          title: '刚度条件',
+          rows: [
+            { k: 'dφ = ⁴√(32T×180/Gπ²[φ′])', v: fmt(r.dP, 1), u: 'mm', tone: r.byPhi ? 'bad' : '' }
+          ]
+        },
+        {
+          title: '取用直径',
+          rows: [
+            { k: '控制条件', v: r.byPhi ? '刚度' : '强度', u: '' },
+            { k: '设计直径 d', v: fmt(r.d, 1), u: 'mm', tone: 'ok' },
+            { k: '圆整取', v: String(Math.ceil(r.d)), u: 'mm' }
+          ]
+        },
+        {
+          title: '截面',
+          rows: r.hollow
+            ? [
+              { k: '外径 D', v: fmt(r.D, 1), u: 'mm' },
+              { k: '内径 d₀', v: fmt(r.d0, 1), u: 'mm' },
+              { k: 'α = d₀/D', v: fmt(r.alpha, 2), u: '' }
+            ]
+            : [
+              { k: '形式', v: '实心', u: '' },
+              { k: '直径 d', v: fmt(r.d, 1), u: 'mm' }
+            ]
+        },
+        {
+          title: '强度条件定径',
+          formulas: [
+            'd<sub>τ</sub> = ∛(16T / (π[τ]))',
+            '= ∛(16×' + fmt(r.T * 1e6, 0) + ' / (π×' + fmt(r.tau, 0) + ')) = <b>' + fmt(r.dT, 2) + ' mm</b>'
+          ]
+        },
+        {
+          title: '刚度条件定径',
+          formulas: [
+            'd<sub>φ</sub> = ⁴√(32T×180 / (Gπ²[φ′]))',
+            '= ⁴√(32×' + fmt(r.T * 1000, 0) + '×180 / (' + fmt(r.G, 0) + '×10⁹×π²×' + fmt(r.phiAllow, 1) + ')) = <b>' +
+              fmt(r.dP, 2) + ' mm</b>'
+          ]
+        },
+        {
+          title: '取用直径',
+          formulas: [
+            'd = max(d<sub>τ</sub>, d<sub>φ</sub>) = max(' + fmt(r.dT, 1) + ', ' + fmt(r.dP, 1) + ') = <b>' +
+              fmt(r.d, 1) + ' mm</b>'
+          ]
+        }
+      ];
+    },
+
+    extra: function (r) {
+      const crit = r.dP / r.dT;
+      return {
+        verdict: {
+          text: r.byPhi ? '刚度控制：必须按 dφ 取值' : '强度控制：按 dτ 取值即可',
+          ok: true,
+          badge: 'dφ/dτ = ' + fmt(crit, 2)
+        },
+        hint: '<b>关键结论：</b>本例 dφ=' + fmt(r.dP, 1) + ' mm > dτ=' + fmt(r.dT, 1) +
+          ' mm，所以取 <b>' + fmt(r.d, 1) + ' mm</b>。两条曲线的临界许用角是 [φ′]≈' +
+          fmt(r.phiCrit, 2) + ' °/m：小于它由刚度控制，大于它翻转为强度控制。'
+      };
+    }
+  };
+
+  A.register(mod);
+})(window);
+
+
+
+</script>
+<script>
+﻿/* ==========================================================================
+ * m-9-3.js —— 第9章 9-3 空心轴与实心轴的比较（例 9-3）
+ * 等强度条件下：D/d、减重比 A₁/A₂、刚度比 GIp1/GIp2 随 α 的变化
+ * ========================================================================== */
+(function (global) {
+  'use strict';
+
+  const A = global.Art, T = A.T;
+  const fmt = A.fmt;
+  const PI = Math.PI;
+
+  const mod = {
+    id: 'ch9-3',
+    code: '9-3',
+    name: '空心轴对比',
+    hint: '例9-3：等强度下空心轴省料多少、刚度差多少',
+    header: '工程力学 · 第9章 扭转',
+    modelTitle: '实心轴（左）与空心轴（右）· 等强度对比',
+    modelHint: 'τmax 相同',
+    chartTitle: '比值随 α 的变化',
+    chartHint: 'α = d₀/D',
+    foot: '例9-3 · D/d = ∛(1/(1−α⁴)) · A₁/A₂ = (D/d)²(1−α²) · GIp 比 = (D/d)⁴(1−α⁴)',
+
+    legend: [
+      { c: '#4f46e5', t: '刚度比 GIp空/GIp实（= D/d）' },
+      { c: '#047857', t: '面积比 A空/A实' }
+    ],
+
+    pill: function (r) {
+      return { text: 'D/d = ' + fmt(r.ratio, 3) };
+    },
+
+    params: [
+      {
+        title: '荷载与材料',
+        items: [
+          { key: 'T', label: '传递扭矩 T', min: 0.5, max: 20, step: 0.1, value: 6, unit: 'kN·m', digits: 2 },
+          { key: 'tau', label: '许用切应力 [τ]', min: 20, max: 150, step: 5, value: 70, unit: 'MPa' }
+        ]
+      },
+      {
+        title: '空心轴参数',
+        items: [
+          { key: 'alpha', label: '内外径比 α = d₀/D', min: 0, max: 0.92, step: 0.02, value: 0.8, unit: '', digits: 2 }
+        ]
+      }
+    ],
+
+    compute: function (p) {
+      const a = p.alpha;
+      const d = Math.pow(16 * p.T * 1e6 / (PI * p.tau), 1 / 3);   // 实心直径 mm
+      const k = Math.pow(1 / (1 - Math.pow(a, 4)), 1 / 3);          // D/d
+      const D = d * k;
+      const d0 = a * D;
+      const areaRatio = k * k * (1 - a * a);                        // A空/A实
+      const stiffRatio = Math.pow(k, 4) * (1 - Math.pow(a, 4));     // GIp空/GIp实
+      const weightRatio = areaRatio;
+      return {
+        T: p.T, tau: p.tau, alpha: a, d: d, D: D, d0: d0,
+        ratio: k, areaRatio: areaRatio, stiffRatio: stiffRatio, weightRatio: weightRatio,
+        save: 1 - areaRatio
+      };
+    },
+
+    render: function (cv, p, r) {
+      this.model(cv.model, r);
+      this.chart(cv.chart, r);
+    },
+
+    /* 两个截面对比 */
+    model: function (canvas, r) {
+      const P = new A.Painter(canvas, { pad: 30 });
+      const R = r.D / 2;
+      P.setWorld(-R * 2.05, R * 2.05, -R * 1.62, R * 1.40);
+      P.clear();
+
+      const cxs = -R * 0.98, cxh = R * 0.98;
+
+      /* 实心 */
+      P.disc(cxs, 0, r.d / 2, { fill: '#eaf2fb', hatch: true, hatchColor: '#b9cde0', c: T.steelEdge, w: 1.8 });
+      P.line(cxs - R * 1.05, 0, cxs + R * 1.05, 0, { c: '#a9bccf', w: 1, dash: [10, 3, 2, 3] });
+      P.dimH(cxs - r.d / 2, cxs + r.d / 2, -R * 0.98, (P.compact ? '' : '实心 ') + 'd=' + fmt(r.d, 1), { labelDy: 13 });
+      
+      if (!P.compact) P.text(cxs, -R * 1.28, 'A = 1.00', { size: 10.5, color: T.ink3, mono: true });
+
+      /* 空心 */
+      P.ring(cxh, 0, r.d0 / 2, R, { fill: '#eaf2fb', hatch: true, hatchColor: '#b9cde0', c: T.steelEdge, w: 1.8 });
+      P.line(cxh - R * 1.12, 0, cxh + R * 1.12, 0, { c: '#a9bccf', w: 1, dash: [10, 3, 2, 3] });
+      P.dimH(cxh - R, cxh + R, -R * 1.18, (P.compact ? '' : '空心 ') + 'D=' + fmt(r.D, 1), { labelDy: 13 });
+      P.dimH(cxh - r.d0 / 2, cxh + r.d0 / 2, R * 0.16, 'd₀=' + fmt(r.d0, 1));
+      
+      if (!P.compact) P.text(cxh, -R * 1.48, 'A = ' + fmt(r.areaRatio, 2) + ' · α=' + fmt(r.alpha, 2), {
+        size: 10.5, color: T.ok, mono: true
+      });
+
+      P.text(0, R * 1.28, '等强度等扭矩：两种截面的 τmax 相同', { size: 11, color: T.ink3 });
+    },
+
+    /* 三条比值曲线 */
+    chart: function (canvas, r) {
+      const plot = new A.Plot(canvas, {
+        domain: { x0: 0, x1: 0.92, y0: 0, y1: 3.2 },
+        m: { l: 62, r: 104, t: 30, b: 42 }
+      });
+      plot.clear();
+      plot.axes({
+        xticks: [0, 0.2, 0.4, 0.6, 0.8, 0.9],
+        yticks: [0, 0.5, 1, 1.5, 2, 2.5, 3],
+        xlabel: 'α = d₀/D',
+        unit: '纵轴：比值'
+      });
+
+      const series = [
+        { key: 'stiffRatio', name: '刚度比 GIp空/GIp实（= D/d）', c: T.accent, w: 2.2 },
+        { key: 'areaRatio', name: '面积比 A空/A实', c: T.ok, w: 2.2 }
+      ];
+
+      series.forEach(function (s) {
+        const pts = [];
+        for (let i = 0; i <= 46; i++) {
+          const a = i / 50;                    // 0 → 0.92
+          const k = Math.pow(1 / (1 - Math.pow(a, 4)), 1 / 3);
+          const v = s.key === 'areaRatio' ? k * k * (1 - a * a) : Math.pow(k, 4) * (1 - Math.pow(a, 4));
+          pts.push([a, v]);
+        }
+        plot.poly(pts, { c: s.c, w: s.w });
+      });
+
+      /* 曲线名（放在 0.9 处曲线内侧） */
+      const kEnd = Math.pow(1 / (1 - Math.pow(0.9, 4)), 1 / 3);
+      plot.text(0.895, Math.pow(kEnd, 4) * (1 - Math.pow(0.9, 4)), '刚度比 / D/d', {
+        color: T.accent, size: 10.5, align: 'right', dy: -12, mono: true
+      });
+      plot.text(0.895, kEnd * kEnd * (1 - 0.81), '面积比', {
+        color: T.ok, size: 10.5, align: 'right', dy: 13, mono: true
+      });
+
+      /* 当前 α */
+      plot.poly([[r.alpha, 0], [r.alpha, 3.2]], { c: '#9fb3c8', w: 1, dash: [4, 4] });
+      [[r.alpha, r.ratio], [r.alpha, r.areaRatio]].forEach(function (pt) {
+        plot.poly([[pt[0] - 0.012, pt[1]], [pt[0] + 0.012, pt[1]]], { c: T.ink, w: 2.4 });
+        plot.text(pt[0] + 0.025, pt[1], fmt(pt[1], 2), {
+          color: T.ink, size: 10, align: 'left', mono: true
+        });
+      });
+    },
+
+    results: function (r) {
+      return [
+        {
+          title: '实心轴',
+          rows: [
+            { k: '直径 d', v: fmt(r.d, 1), u: 'mm' },
+            { k: 'τmax', v: fmt(r.tau, 0), u: 'MPa' }
+          ]
+        },
+        {
+          title: '空心轴（等强度）',
+          rows: [
+            { k: '外径 D', v: fmt(r.D, 1), u: 'mm' },
+            { k: '内径 d₀', v: fmt(r.d0, 1), u: 'mm' },
+            { k: 'D/d', v: fmt(r.ratio, 3), u: '倍' }
+          ]
+        },
+        {
+          title: '对比结论',
+          rows: [
+            { k: '面积比 A空/A实', v: fmt(r.areaRatio, 3), u: '', tone: 'ok' },
+            { k: '减重', v: fmt(r.save * 100, 1), u: '%', tone: 'ok' },
+            { k: '刚度比 GIp空/GIp实', v: fmt(r.stiffRatio, 3), u: '倍', tone: 'ten' }
+          ]
+        },
+        {
+          title: '等强度换算',
+          formulas: [
+            'D/d = ∛(1/(1−α⁴)) = ∛(1/(1−' + fmt(r.alpha, 2) + '⁴)) = <b>' + fmt(r.ratio, 3) + '</b>',
+            'D = ' + fmt(r.ratio, 3) + '×' + fmt(r.d, 1) + ' = <b>' + fmt(r.D, 1) + ' mm</b>，d₀ = αD = ' + fmt(r.d0, 1) + ' mm'
+          ]
+        },
+        {
+          title: '面积与刚度',
+          formulas: [
+            'A₁/A₂ = (D/d)²(1−α²) = ' + fmt(r.ratio, 3) + '²×(' + fmt(1 - r.alpha * r.alpha, 3) + ') = <b>' +
+              fmt(r.areaRatio, 3) + '</b>',
+            'GI<sub>p1</sub>/GI<sub>p2</sub> = (D/d)⁴(1−α⁴) = <b>' + fmt(r.stiffRatio, 3) + '</b>'
+          ]
+        }
+      ];
+    },
+
+    extra: function (r) {
+      return {
+        verdict: {
+          text: '空心轴省料 ' + fmt(r.save * 100, 1) + '% 且刚度更高',
+          ok: true,
+          badge: 'GIp ×' + fmt(r.stiffRatio, 2)
+        },
+        hint: '<b>为什么：</b>扭转时切应力沿半径线性分布，靠轴心的材料贡献极小。把材料搬到外缘，' +
+          '抗扭截面系数 Wt 与极惯性矩 Ip 都按 <b>四次方</b>增长，所以空心轴用 ' + fmt(r.areaRatio * 100, 1) +
+          '% 的材料拿到 ' + fmt(r.stiffRatio, 2) + ' 倍刚度。α 越大收益越大，但壁太薄会失稳、工艺也难。'
+      };
+    }
+  };
+
+  A.register(mod);
+})(window);
+
+
+
+
+</script>
+<script>
+/* ==========================================================================
+ * m-9-4.js —— 第9章 9-4 轴的相对扭转角（例 9-4 / 例 9-5）
+ * 扭矩图 → 分段 φ = Tl/(GIp) → 代数相加得 φ_AC
+ * 另附均布力偶模型：φ_B = ml²/(2GIp)
+ * ========================================================================== */
+(function (global) {
+  'use strict';
+
+  const A = global.Art, T = A.T;
+  const fmt = A.fmt, fmtS = A.fmtS;
+  const PI = Math.PI;
+  const SUB = ['₁', '₂', '₃'];
+
+  const mod = {
+    id: 'ch9-4',
+    code: '9-4',
+    name: '相对扭转角',
+    hint: '例9-4：两段轴 φ_AC = Σ Tl/(GIp)；含均布力偶解',
+    header: '工程力学 · 第9章 扭转',
+    modelTitle: '圆轴 A—B—C（A、C 端各作用一外力偶）',
+    modelHint: 'φ = Tl/(GIp)',
+    chartTitle: '扭矩图 T(x)',
+    chartHint: '单位 kN·m',
+    foot: '例9-4 · 例9-5 · 单位长度扭转角 φ′=T/(GIp) · 相对扭转角 φ=ΣTl/(GIp)',
+
+    legend: [
+      { c: '#ea8c2f', t: 'A 端力偶 m₁' },
+      { c: '#4f46e5', t: 'C 端力偶 m₂' },
+      { c: '#1e293b', t: '扭矩图 T(x)' }
+    ],
+
+    pill: function (r) {
+      return { text: 'φ_AC = ' + fmtS(r.fAC, 3) + '°' };
+    },
+
+    params: [
+      {
+        title: '外力偶',
+        items: [
+          { key: 'm1', label: 'A 端力偶 m₁', min: 0, max: 10, step: 0.5, value: 3, unit: 'kN·m', digits: 1 },
+          { key: 'm2', label: 'C 端力偶 m₂', min: 0, max: 10, step: 0.5, value: 2, unit: 'kN·m', digits: 1 }
+        ]
+      },
+      {
+        title: '几何参数',
+        items: [
+          { key: 'l1', label: 'AB 段长度 l₁', min: 10, max: 120, step: 5, value: 30, unit: 'cm' },
+          { key: 'l2', label: 'BC 段长度 l₂', min: 10, max: 150, step: 5, value: 70, unit: 'cm' },
+          { key: 'd', label: '轴直径 d', min: 30, max: 150, step: 2, value: 88, unit: 'mm' }
+        ]
+      },
+      {
+        title: '材料',
+        items: [
+          { key: 'G', label: '剪切模量 G', min: 40, max: 120, step: 5, value: 80, unit: 'GPa' }
+        ]
+      }
+    ],
+
+    compute: function (p) {
+      const T1 = p.m2 - p.m1;      // kN·m  AB 段
+      const T2 = p.m2;             // kN·m  BC 段
+      const gM = p.G * 1000;       // MPa
+      const Ip = PI * Math.pow(p.d, 4) / 32;      // mm⁴
+      const Wt = PI * Math.pow(p.d, 3) / 16;
+
+      const L1 = p.l1 * 10, L2 = p.l2 * 10;       // mm
+      const f1 = T1 * 1e6 * L1 / (gM * Ip);       // rad
+      const f2 = T2 * 1e6 * L2 / (gM * Ip);
+      const fAC = f1 + f2;
+      const toDeg = 180 / PI;
+
+      return {
+        T1: T1, T2: T2, m1: p.m1, m2: p.m2, gM: gM,
+        L1: L1, L2: L2, total: L1 + L2, d: p.d,
+        Ip: Ip, Wt: Wt,
+        f1rad: f1, f2rad: f2, fACrad: fAC,
+        f1: f1 * toDeg, f2: f2 * toDeg, fAC: fAC * toDeg,
+        /* 均布力偶解（例9-5）：φ_B = ml²/(2GIp) */
+        udl: p.m1 * 1e3 * Math.pow((L1 + L2) / 1000, 2) / (2 * gM * 1e6 * Ip * 1e-12),
+        tauMax: Math.max(Math.abs(T1), Math.abs(T2)) * 1e6 / Wt,
+        phiMax: Math.max(Math.abs(T1), Math.abs(T2)) * 1e6 / (gM * Ip) * 1000 * toDeg
+      };
+    },
+
+    render: function (cv, p, r) {
+      this.model(cv.model, r);
+      this.chart(cv.chart, r);
+    },
+
+    model: function (canvas, r) {
+      const L = r.total;
+      const P = new A.Painter(canvas, { pad: 24 });
+      P.setWorld(-0.10 * L, 1.10 * L, -0.26 * L, 0.18 * L);
+      P.clear();
+
+      const rad = r.d / 2 * 1.25;
+      const yA = rad + 0.085 * L;
+
+      /* 轴 */
+      P.fillRect(0, -rad, L, 2 * rad, '#eaf2fb');
+      P.line(0, rad, L, rad, { c: T.steelEdge, w: 1.6 });
+      P.line(0, -rad, L, -rad, { c: T.steelEdge, w: 1.6 });
+      P.line(0, -rad, 0, rad, { c: T.steelEdge, w: 1.6 });
+      P.line(L, -rad, L, rad, { c: T.steelEdge, w: 1.6 });
+      P.line(-0.03 * L, 0, 1.03 * L, 0, { c: '#a9bccf', w: 1, dash: [10, 3, 2, 3] });
+
+      /* 端部力偶（贴近轴顶的弧形箭头，表示绕轴转向） */
+      P.arcArrow(0, 0, rad + 0.014 * L, PI * 0.78, PI * 0.22, { c: T.accent, w: 2, head: 10 });
+      P.arcArrow(L, 0, rad + 0.014 * L, PI * 0.76, PI * 0.24, { c: T.tension, w: 2, head: 10 });
+      P.text(0, yA, 'm₁=' + fmt(r.m1, 1) + ' kN·m', { size: 11.5, color: T.accent, weight: 600, mono: true });
+      P.text(L, yA, 'm₂=' + fmt(r.m2, 1) + ' kN·m', { size: 11.5, color: T.tension, weight: 600, mono: true });
+
+      /* 内力扭矩标注（轴下方第一层） */
+      P.text(r.L1 / 2, -rad - 0.055 * L, 'T_AB=' + fmtS(r.T1, 1), {
+        size: 11, color: '#a8403a', mono: true
+      });
+      P.text(r.L1 + r.L2 / 2, -rad - 0.055 * L, 'T_BC=' + fmtS(r.T2, 1), {
+        size: 11, color: r.T2 > 0 ? '#1f5aa8' : '#a8403a', mono: true
+      });
+
+      /* 位置（第二层） */
+      P.text(0, -rad - 0.115 * L, 'A', { size: 12, color: T.ink2, weight: 700 });
+      P.text(r.L1, -rad - 0.115 * L, 'B', { size: 12, color: T.ink2, weight: 700 });
+      P.text(L, -rad - 0.115 * L, 'C', { size: 12, color: T.ink2, weight: 700 });
+      P.node(r.L1, -rad * 1.25, rad * 1.25, { c: '#a9bccf' });
+
+      /* 尺寸线（第三层） */
+      const yd = -0.215 * L;
+      P.dimH(0, r.L1, yd, '');
+      P.dimH(r.L1, L, yd, '');
+      P.text(r.L1 / 2, yd - 0.028 * L, 'l₁=' + fmt(r.L1 / 10, 0) + ' cm', { size: 10.5, color: T.ink2, mono: true });
+      P.text(r.L1 + r.L2 / 2, yd - 0.028 * L, 'l₂=' + fmt(r.L2 / 10, 0) + ' cm', { size: 10.5, color: T.ink2, mono: true });
+
+      /* 直径 */
+      P.dimV(-0.085 * L, -rad, rad, 'd=' + fmt(r.d, 0), { labelDx: 6 });
+    },
+
+    chart: function (canvas, r) {
+      const tmax = Math.max(Math.abs(r.T1), Math.abs(r.T2), 0.5);
+      const top = Math.max(1, Math.ceil(tmax));
+      const plot = new A.Plot(canvas, {
+        domain: { x0: 0, x1: r.total, y0: -top, y1: top },
+        m: { l: 66, r: 100, t: 28, b: 42 }
+      });
+      plot.clear();
+      plot.axes({
+        xticks: [0, r.L1, r.total],
+        yticks: [-top, -top / 2, 0, top / 2, top],
+        xlabel: 'x / mm',
+        unit: '单位：kN·m'
+      });
+
+      plot.area(0, r.L1, 0, r.T1, r.T1 > 0 ? 'rgba(46,111,208,.14)' : 'rgba(208,85,79,.14)');
+      plot.area(r.L1, r.total, 0, r.T2, r.T2 > 0 ? 'rgba(46,111,208,.14)' : 'rgba(208,85,79,.14)');
+      plot.poly([[0, r.T1], [r.L1, r.T1], [r.L1, r.T2], [r.total, r.T2]], { c: '#2b3a4b', w: 2 });
+
+      plot.text(r.L1 / 2, r.T1, 'T₁=' + fmtS(r.T1, 1), {
+        color: r.T1 > 0 ? '#1f5aa8' : '#a8403a', size: 11.5, dy: r.T1 >= 0 ? -12 : 14, mono: true
+      });
+      plot.text(r.L1 + r.L2 / 2, r.T2, 'T₂=' + fmtS(r.T2, 1), {
+        color: r.T2 > 0 ? '#1f5aa8' : '#a8403a', size: 11.5, dy: r.T2 >= 0 ? -12 : 14, mono: true
+      });
+    },
+
+    results: function (r) {
+      return [
+        {
+          title: '截面几何量',
+          rows: [
+            { k: '极惯性矩 Ip', v: fmt(r.Ip / 1e4, 2) + '×10⁴', u: 'mm⁴' },
+            { k: '抗扭截面系数 Wt', v: fmt(r.Wt / 1e3, 2) + '×10³', u: 'mm³' }
+          ]
+        },
+        {
+          title: '各段扭矩与扭转角',
+          rows: [
+            { k: 'T_AB', v: fmtS(r.T1, 2), u: 'kN·m', tone: r.T1 > 0 ? 'ten' : 'com' },
+            { k: 'φ_AB', v: fmtS(r.f1, 4), u: '°', tone: r.f1 > 0 ? 'ten' : 'com' },
+            { k: 'T_BC', v: fmtS(r.T2, 2), u: 'kN·m', tone: r.T2 > 0 ? 'ten' : 'com' },
+            { k: 'φ_BC', v: fmtS(r.f2, 4), u: '°', tone: r.f2 > 0 ? 'ten' : 'com' }
+          ]
+        },
+        {
+          title: '相对扭转角 φ_AC',
+          rows: [
+            { k: 'φ_AC（°）', v: fmtS(r.fAC, 3), u: '°', tone: 'ok' },
+            { k: 'φ_AC（rad）', v: fmtS(r.fACrad, 5), u: 'rad' }
+          ]
+        },
+        {
+          title: '顺带算出的量',
+          rows: [
+            { k: '最大切应力 τmax', v: fmt(r.tauMax, 1), u: 'MPa' },
+            { k: '最大单位扭转角 φ′max', v: fmt(r.phiMax, 2), u: '°/m' }
+          ]
+        },
+        {
+          title: '分段扭矩',
+          formulas: [
+            'T<sub>AB</sub> = m₂ − m₁ = ' + fmt(r.m2, 1) + ' − ' + fmt(r.m1, 1) + ' = <b>' + fmtS(r.T1, 1) + ' kN·m</b>',
+            'T<sub>BC</sub> = m₂ = <b>' + fmtS(r.T2, 1) + ' kN·m</b>'
+          ]
+        },
+        {
+          title: '分段扭转角',
+          formulas: [
+            'φ<sub>AB</sub> = T<sub>AB</sub>l₁/(GI<sub>p</sub>) = ' + fmtS(r.T1, 1) + '×10⁶×' + fmt(r.L1, 0) +
+              ' / (' + fmt(r.gM, 0) + '×' + fmt(r.Ip / 1e4, 2) + '×10⁴) = <b>' + fmtS(r.f1, 4) + '°</b>',
+            'φ<sub>BC</sub> = T<sub>BC</sub>l₂/(GI<sub>p</sub>) = <b>' + fmtS(r.f2, 4) + '°</b>'
+          ]
+        },
+        {
+          title: '代数相加',
+          formulas: [
+            'φ<sub>AC</sub> = φ<sub>AB</sub> + φ<sub>BC</sub> = ' + fmtS(r.f1, 4) + ' + ' + fmtS(r.f2, 4) +
+              ' = <b>' + fmtS(r.fAC, 3) + '°</b> = ' + fmtS(r.fACrad, 5) + ' rad'
+          ]
+        }
+      ];
+    },
+
+    extra: function (r) {
+      return {
+        verdict: {
+          text: 'φ_AC = ' + fmtS(r.fAC, 3) + '°（' + (r.fAC > 0 ? 'C 截面相对 A 逆时针转' : 'C 截面相对 A 顺时针转') + '）',
+          ok: true,
+          badge: 'ΣTl/(GIp)'
+        },
+        hint: '<b>算法：</b>分段求 φ = Tl/(GIp)，再<b>代数相加</b>（正负号不能丢）。本例 AB 段为负、BC 段为正，' +
+          '两段转向相反，所以 φ_AC 比 φ_BC 小。把 m₁ 拖到与 m₂ 相等，T_AB=0，φ_AC 直接等于 φ_BC。' +
+          '<br><b>例9-5 均布力偶：</b>φ_B = ml²/(2GIp)，与本模型同源——把分布力偶积分就是它。'
+      };
+    }
+  };
+
+  A.register(mod);
+})(window);
+
+</script>
+<script>
+/* ==========================================================================
+ * m-axial.js —— 示例模块：轴向拉压（分段杆件 + 轴力图）
+ * 作用：与参考截图同款的样板模块，同时用于验证引擎图元是否达标。
+ * 第9章模块直接照抄本文件的结构：params / compute / render / results
+ * ========================================================================== */
+(function (global) {
+  'use strict';
+
+  const A = global.Art;
+  const T = A.T;
+  const fmt = A.fmt, fmtS = A.fmtS;
+  const SUB = ['₁', '₂', '₃', '₄', '₅'];
+
+  const mod = {
+    id: 'axial',
+    code: '示例',
+    name: '轴向拉压',
+    hint: '样板模块：分段杆件 + 轴力图 + 强度校核',
+    header: '工程力学 · 样板模块',
+    modelTitle: '杆件模型（左端固定 · 右端自由）',
+    modelHint: '拉为正 · 压为负',
+    chartTitle: '轴力图 N(x)',
+    chartHint: '单位 kN · 拉为正',
+    foot: '样板模块 · 用于对照视觉与交互标准，第9章模块按同一接口接入',
+
+    legend: [
+      { c: '#2e6fd0', t: '拉 / 正' },
+      { c: '#d0554f', t: '压 / 负' },
+      { c: '#1e293b', t: '轴力图 N(x)' }
+    ],
+
+    pill: function (r) {
+      return { text: r.sigAbs <= r.allow + 1e-9 ? '强度满足' : '强度不足', bad: r.sigAbs > r.allow + 1e-9 };
+    },
+
+    /* ---------------- 参数 ---------------- */
+    params: [
+      {
+        title: '几何参数 · 分段长度',
+        items: [
+          { key: 'L1', label: '分段长度 L₁', min: 100, max: 500, step: 10, value: 300, unit: 'mm' },
+          { key: 'L2', label: '分段长度 L₂', min: 100, max: 500, step: 10, value: 300, unit: 'mm' },
+          { key: 'L3', label: '分段长度 L₃', min: 100, max: 500, step: 10, value: 300, unit: 'mm' },
+          { key: 'L4', label: '分段长度 L₄', min: 100, max: 500, step: 10, value: 300, unit: 'mm' }
+        ]
+      },
+      {
+        title: '材料与截面',
+        items: [
+          { key: 'E', label: '弹性模量 E', min: 50, max: 300, step: 5, value: 200, unit: 'GPa' },
+          { key: 'A', label: '横截面积 A', min: 200, max: 3000, step: 50, value: 1000, unit: 'mm²' },
+          { key: 'sa', label: '许用应力 [σ]', min: 60, max: 300, step: 5, value: 160, unit: 'MPa' }
+        ]
+      },
+      {
+        title: '集中荷载（拉为正）',
+        items: [
+          { key: 'F1', label: '集中力 F₁（节点1）', min: -100, max: 100, step: 5, value: 40, unit: 'kN' },
+          { key: 'F2', label: '集中力 F₂（节点2）', min: -100, max: 100, step: 5, value: -30, unit: 'kN' },
+          { key: 'F3', label: '集中力 F₃（节点3）', min: -100, max: 100, step: 5, value: 50, unit: 'kN' },
+          { key: 'F4', label: '集中力 F₄（节点4）', min: -100, max: 100, step: 5, value: -20, unit: 'kN' }
+        ]
+      }
+    ],
+
+    /* ---------------- 计算 ---------------- */
+    compute: function (p) {
+      const L = [p.L1, p.L2, p.L3, p.L4];
+      const F = [p.F1, p.F2, p.F3, p.F4];
+      const total = L.reduce(function (a, b) { return a + b; }, 0);
+      const sumF = F.reduce(function (a, b) { return a + b; }, 0);
+      const RA = -sumF;                       // 左端支座反力（向右为正）
+
+      const segs = [];
+      let x = 0, acc = RA;
+      for (let i = 0; i < 4; i++) {
+        const N = -acc;                                     // 轴力 kN
+        const sig = N * 1000 / p.A;                         // MPa
+        const dL = N * 1000 * L[i] / (p.E * 1000 * p.A);    // mm
+        segs.push({ i: i, x0: x, x1: x + L[i], L: L[i], N: N, sig: sig, dL: dL });
+        acc += F[i];
+        x += L[i];
+      }
+
+      let dLtot = 0, sigAbs = 0, sigTen = 0, sigCom = 0, dAbsMax = 0, iD = 0, Nabs = 0;
+      segs.forEach(function (s) {
+        dLtot += s.dL;
+        if (Math.abs(s.sig) > sigAbs) sigAbs = Math.abs(s.sig);
+        if (s.sig > sigTen) sigTen = s.sig;
+        if (s.sig < sigCom) sigCom = s.sig;
+        if (Math.abs(s.dL) >= dAbsMax) { dAbsMax = Math.abs(s.dL); iD = s.i; }
+        if (Math.abs(s.N) > Nabs) Nabs = Math.abs(s.N);
+      });
+
+      return {
+        L: L, F: F, segs: segs, total: total, sumF: sumF, RA: RA,
+        Nabs: Nabs, sigAbs: sigAbs, sigTen: sigTen, sigCom: sigCom,
+        dLtot: dLtot, iD: iD, allow: p.sa, E: p.E, A: p.A
+      };
+    },
+
+    /* ---------------- 绘制 ---------------- */
+    render: function (cv, p, r) {
+      this.model(cv.model, r);
+      this.chart(cv.chart, r);
+    },
+
+    /* 杆件模型 */
+    model: function (canvas, r) {
+      const L = r.total;
+      const P = new A.Painter(canvas, { pad: 26 });
+      P.setWorld(-0.12 * L, 1.12 * L, -0.265 * L, 0.245 * L);
+      P.clear();
+
+      const hx = 0.048 * L;          // 杆件半高
+      const yF = 0.145 * L;          // 力箭头所在高度
+      const yD = -0.135 * L;         // 尺寸线高度
+
+      /* --- 杆件分段 --- */
+      r.segs.forEach(function (s) {
+        const zero = Math.abs(s.N) < 1e-9;
+        const ten = s.N > 0;
+        const fill = zero ? T.zeroFill : (ten ? '#e9f1fc' : '#fdeeec');
+        const edge = zero ? '#c3cede' : (ten ? T.tension : T.compress);
+        P.fillRect(s.x0, -hx, s.L, 2 * hx, fill);
+        P.line(s.x0, -hx, s.x1, -hx, { c: edge, w: 1.5 });
+        P.line(s.x0, hx, s.x1, hx, { c: edge, w: 1.5 });
+        P.line(s.x0, -hx, s.x0, hx, { c: edge, w: 1.5 });
+        if (s === r.segs[r.segs.length - 1]) P.line(s.x1, -hx, s.x1, hx, { c: edge, w: 1.5 });
+
+        P.text((s.x0 + s.x1) / 2, 0, (s.i + 1) + '段·' + (zero ? '零' : ten ? '拉' : '压'), {
+          size: 11.5, color: zero ? '#7c8ea3' : (ten ? '#123f80' : '#8f302b'), weight: 600
+        });
+      });
+
+      /* --- 分段节点虚线 --- */
+      r.segs.forEach(function (s) {
+        P.node(s.x1, -hx * 2.1, hx * 2.1, { c: '#a9b8c9' });
+      });
+
+      /* --- 集中力 --- */
+      r.segs.forEach(function (s) {
+        const Fv = r.F[s.i];
+        if (Math.abs(Fv) < 1e-9) return;
+        const nx = s.x1;
+        const dir = Fv > 0 ? 1 : -1;
+        const len = 0.075 * L + Math.min(0.05 * L, Math.abs(Fv) * 0.0006 * L);
+        const col = Fv > 0 ? T.tension : T.compress;
+        P.arrow(nx - dir * len, yF, nx, yF, { c: col, w: 2, head: 11 });
+        P.text(nx, yF + 0.062 * L, 'F' + SUB[s.i] + '=' + fmtS(Fv, 0) + ' kN', {
+          size: 11.5, color: col, weight: 600, mono: true
+        });
+      });
+
+      /* --- 支座与端部 --- */
+      P.wall(0, -1.9 * hx, 1.9 * hx, { c: T.ink, dir: -1, n: 11 });
+      P.text(0, -0.228 * L, '固定端 A', { size: 11, color: T.ink2 });
+      P.text(L, -0.228 * L, '自由端 B', { size: 11, color: T.ink2 });
+
+      /* --- 尺寸线 --- */
+      r.segs.forEach(function (s) {
+        P.dimH(s.x0, s.x1, yD, 'L' + SUB[s.i] + '=' + fmt(s.L, 0), { labelDy: 13 });
+      });
+    },
+
+    /* 轴力图 */
+    chart: function (canvas, r) {
+      let top = Math.max(10, Math.ceil(r.Nabs / 10) * 10);
+      top = Math.max(top, 10);
+      const plot = new A.Plot(canvas, {
+        domain: { x0: 0, x1: r.total, y0: -top, y1: top },
+        m: { l: 60, r: 96, t: 28, b: 42 }
+      });
+      plot.clear();
+
+      const yt = [-top, -top / 2, 0, top / 2, top];
+      const xt = r.segs.map(function (s) { return s.x0; }).concat([r.total]);
+      plot.axes({
+        xticks: xt, yticks: yt,
+        xlabel: '杆件长度 x / mm',
+        unit: '单位：kN（拉为正）'
+      });
+
+      /* 面积 + 阶梯线 */
+      const pts = [];
+      r.segs.forEach(function (s) {
+        const zero = Math.abs(s.N) < 1e-9;
+        const col = zero ? '#cbd8e6' : (s.N > 0 ? T.tension : T.compress);
+        if (!zero) plot.area(s.x0, s.x1, 0, s.N, s.N > 0 ? 'rgba(46,111,208,.14)' : 'rgba(208,85,79,.14)');
+        pts.push([s.x0, s.N]);
+        pts.push([s.x1, s.N]);
+      });
+      plot.poly(pts, { c: '#2b3a4b', w: 2 });
+
+      /* 分段竖线（跳变处） */
+      r.segs.forEach(function (s, i) {
+        if (i === 0) return;
+        const prev = r.segs[i - 1].N;
+        if (Math.abs(prev - s.N) < 1e-9) return;
+        plot.poly([[s.x0, prev], [s.x0, s.N]], { c: '#2b3a4b', w: 2 });
+      });
+
+      /* 数值标注 */
+      r.segs.forEach(function (s) {
+        const zero = Math.abs(s.N) < 1e-9;
+        const col = zero ? T.ink3 : (s.N > 0 ? '#1f5aa8' : '#a8403a');
+        plot.text((s.x0 + s.x1) / 2, s.N, 'N' + SUB[s.i] + '=' + fmtS(s.N, 0), {
+          color: col, size: 11.5, dy: s.N >= 0 ? -11 : 13, mono: true
+        });
+      });
+
+      /* |N|max 标注 */
+      let iMax = 0;
+      r.segs.forEach(function (s, i) { if (Math.abs(s.N) > Math.abs(r.segs[iMax].N)) iMax = i; });
+      const sm = r.segs[iMax];
+      if (Math.abs(sm.N) > 1e-9) {
+        plot.text(r.total, top, '|N|max=' + fmt(Math.abs(sm.N), 0) + ' kN', {
+          color: T.ink2, size: 10.5, dy: 15, align: 'right', mono: true
+        });
+      }
+    },
+
+    /* ---------------- 结果 ---------------- */
+    results: function (r) {
+      const rowsN = r.segs.map(function (s) {
+        const zero = Math.abs(s.N) < 1e-9;
+        return {
+          k: '第' + (s.i + 1) + '段轴力 N' + SUB[s.i],
+          v: fmtS(s.N, 2),
+          u: 'kN',
+          tone: zero ? '' : (s.N > 0 ? 'ten' : 'com')
+        };
+      });
+
+      return [
+        {
+          title: '整体参数',
+          rows: [
+            { k: '杆件总长 L', v: fmt(r.total, 0), u: 'mm' },
+            { k: '外力合计 ΣF', v: fmtS(r.sumF, 0), u: 'kN' },
+            { k: '支座反力 R_A', v: fmtS(r.RA, 2), u: 'kN' }
+          ]
+        },
+        { title: '各段轴力', rows: rowsN },
+        {
+          title: '应力与变形',
+          rows: [
+            { k: '最大拉应力 σmax+', v: fmt(r.sigTen, 2), u: 'MPa', tone: 'ten' },
+            { k: '最大压应力 σmax−', v: fmt(r.sigCom, 2), u: 'MPa', tone: 'com' },
+            { k: '总轴向变形 ΔL', v: fmtS(r.dLtot, 3), u: 'mm' },
+            { k: '最大变形段', v: '第' + (r.iD + 1) + '段', u: '' },
+            { k: '该段变形 |ΔL|', v: fmt(Math.abs(r.segs[r.iD].dL), 3), u: 'mm' }
+          ]
+        },
+        {
+          title: '强度校核',
+          rows: [
+            { k: '许用应力 [σ]', v: fmt(r.allow, 0), u: 'MPa' },
+            { k: '工作应力 |σ|max', v: fmt(r.sigAbs, 2), u: 'MPa' }
+          ]
+        }
+      ];
+    },
+
+    extra: function (r) {
+      const ok = r.sigAbs <= r.allow + 1e-9;
+      return {
+        verdict: {
+          text: ok ? '强度满足要求' : '强度不满足 · 需加大截面',
+          ok: ok,
+          badge: 'σmax=' + fmt(r.sigAbs, 1) + (ok ? ' ≤ ' : ' > ') + '[σ]=' + fmt(r.allow, 0)
+        },
+        hint: '<b>操作提示：</b>拖动左侧滑块可改变分段长度、截面与荷载，杆件着色、轴力图与校核结论会同步刷新。'
+      };
+    }
+  };
+
+  A.register(mod);
+})(window);
+</script>
+<script>
+/* ==========================================================================
+ * app.js —— 装配层：目录 → 模块 → 参数 → 计算 → 绘制 → 结果
+ * ========================================================================== */
+(function (global) {
+  'use strict';
+
+  const Art = global.Art;
+  const UI = global.UI;
+  const D = function (id) { return document.getElementById(id); };
+
+  const S = { mods: [], mod: null, panel: null, p: null, r: null, raf: 0 };
+
+  const cvModel = D('cvModel');
+  const cvChart = D('cvChart');
+
+  /* ---------------- 初始化 ---------------- */
+  function init() {
+    S.mods = Art.list();
+    buildNav();
+
+    D('btnReset').addEventListener('click', function () {
+      if (S.panel) { S.panel.reset(); recompute(); }
+    });
+    D('btnPrev').addEventListener('click', function () { step(-1); });
+    D('btnNext').addEventListener('click', function () { step(1); });
+    D('btnFull').addEventListener('click', function () {
+      if (!document.fullscreenElement) {
+        (document.documentElement.requestFullscreen || function () {}).call(document.documentElement);
+      } else {
+        (document.exitFullscreen || function () {}).call(document);
+      }
+    });
+
+    const onResize = function () {
+      if (S.raf) return;
+      S.raf = requestAnimationFrame(function () { S.raf = 0; draw(); });
+    };
+    addEventListener('resize', onResize);
+    if (global.ResizeObserver) {
+      const ro = new ResizeObserver(onResize);
+      ro.observe(cvModel); ro.observe(cvChart);
+    }
+
+    if (S.mods.length) {
+      const h = (location.hash || '').replace('#', '');
+      const has = S.mods.some(function (m) { return m.id === h; });
+      select(has ? h : S.mods[0].id, true);
+      addEventListener('hashchange', function () {
+        const id = (location.hash || '').replace('#', '');
+        if (S.mods.some(function (m) { return m.id === id; })) select(id, true);
+      });
+    }
+  }
+
+  function buildNav() {
+    const host = D('navList');
+    host.innerHTML = '';
+    S.mods.forEach(function (m) {
+      const b = document.createElement('button');
+      b.className = 'navitem' + (m.pending ? ' dim' : '');
+      b.innerHTML = '<div class="row1"><span class="no">' + m.code + '</span><span class="nm">' +
+        m.name + '</span></div>' + (m.hint ? '<div class="sub">' + m.hint + '</div>' : '');
+      b.addEventListener('click', function () { select(m.id); });
+      host.appendChild(b);
+    });
+  }
+
+  /* ---------------- 切换模块 ---------------- */
+  function select(id, fromHash) {
+    const m = S.mods.filter(function (x) { return x.id === id; })[0];
+    if (!m) return;
+    S.mod = m;
+    if (!fromHash) location.hash = id;
+
+    Array.prototype.forEach.call(D('navList').children, function (b, i) {
+      b.classList.toggle('on', S.mods[i].id === id);
+    });
+
+    D('crumbTitle').textContent = m.code + ' ' + m.name;
+    D('crumbSub').textContent = m.hint ? '· ' + m.hint : '';
+    D('modelTitle').textContent = m.modelTitle || '力学模型';
+    D('modelHint').textContent = m.modelHint || '';
+    D('chartTitle').textContent = m.chartTitle || '图线';
+    D('chartHint').textContent = m.chartHint || '';
+
+    /* 图例 */
+    const lg = D('legend');
+    lg.innerHTML = '';
+    (m.legend || []).forEach(function (it) {
+      const s = document.createElement('span');
+      s.innerHTML = '<i style="background:' + it.c + '"></i>' + it.t;
+      lg.appendChild(s);
+    });
+
+    S.panel = UI.buildParams(D('paramHost'), m.params || [], recompute);
+    if (!m.params || !m.params.length) {
+      D('paramHost').innerHTML = '<div class="hintcard">本模块暂无参数</div>';
+    }
+    recompute();
+  }
+
+  function step(d) {
+    const i = S.mods.indexOf(S.mod);
+    const j = (i + d + S.mods.length) % S.mods.length;
+    select(S.mods[j].id);
+  }
+
+  /* ---------------- 计算 + 绘制 ---------------- */
+  function recompute() {
+    if (!S.mod || !S.panel) return;
+    S.p = S.panel.read();
+    try {
+      S.r = S.mod.compute(S.p);
+      draw();
+      UI.renderResults(D('resultHost'), S.mod.results(S.r), S.mod.extra ? S.mod.extra(S.r) : null);
+
+      /* 状态徽章 */
+      const pill = D('statusPill');
+      let txt = '—', bad = false;
+      if (typeof S.mod.pill === 'function') {
+        const q = S.mod.pill(S.r) || {};
+        txt = q.text || '—'; bad = !!q.bad;
+      } else if (S.mod.extra) {
+        const ex = S.mod.extra(S.r) || {};
+        if (ex.verdict) { txt = ex.verdict.badge || ex.verdict.text; bad = !ex.verdict.ok; }
+      }
+      pill.textContent = txt;
+      pill.className = 'pill' + (bad ? ' bad' : '');
+    } catch (err) {
+      console.error(err);
+      D('resultHost').innerHTML = '<div class="hintcard">计算出错：' + (err && err.message) + '</div>';
+    }
+  }
+
+  function draw() {
+    if (!S.mod || !S.r) return;
+    S.mod.render({ model: cvModel, chart: cvChart }, S.p, S.r);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})(window);
+</script>
+</body>
+</html>
